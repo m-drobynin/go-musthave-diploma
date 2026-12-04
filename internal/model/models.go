@@ -3,7 +3,6 @@ package model
 import "time"
 
 type User struct {
-	UserID          string
 	Login           string
 	CurrentPoints   float64
 	WithdrawnPoints float64
