@@ -1,4 +1,12 @@
-package handlers
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/m-drobynin/go-musthave-diploma/internal/service"
+)
 
 // Получение списка загруженных номеров заказов
 // Хендлер: GET /api/user/orders.
@@ -40,3 +48,30 @@ package handlers
 // 204 — нет данных для ответа.
 // 401 — пользователь не авторизован.
 // 500 — внутренняя ошибка сервера.
+
+func BuildUserOrdersHandler(ordersService service.OrdersService) func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		login := r.Context().Value(model.UserLoginKey).(string)
+		orders, err := ordersService.GetUserOrders(r.Context(), login)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
+		if len(*orders) == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			w.Write([]byte(http.StatusText(http.StatusNoContent)))
+			return
+		}
+
+		res, err := json.Marshal(*orders)
+
+		if err != nil {
+			handleError(w, err)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(res)
+	}
+}

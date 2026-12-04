@@ -8,8 +8,9 @@ import (
 )
 
 type UsersService interface {
-	Create(ctx context.Context) (*model.User, error)
-	GetByID(ctx context.Context, userID string) (*model.User, error)
+	Register(ctx context.Context, login string, password string) (*model.LoginResult, error)
+	Login(ctx context.Context, login string, password string) (*model.LoginResult, error)
+	GetUser(ctx context.Context, login string) (*model.User, error)
 }
 
 type UsersServiceImpl struct {
@@ -24,10 +25,10 @@ func NewUsersServiceImpl(db storage.UsersDBProvider) *UsersServiceImpl {
 	return service
 }
 
-func (service *UsersServiceImpl) Create(ctx context.Context) (*model.User, error) {
+func (service *UsersServiceImpl) Register(ctx context.Context, login string, password string) (*model.User, error) {
 	return service.db.Create(ctx)
 }
 
-func (service *UsersServiceImpl) GetByID(ctx context.Context, userID string) (*model.User, error) {
-	return service.db.GetByID(ctx, userID)
+func (service *UsersServiceImpl) Login(ctx context.Context, login string, password string) (*model.User, error) {
+	return service.db.Create(ctx)
 }

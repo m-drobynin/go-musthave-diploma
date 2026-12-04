@@ -1,4 +1,12 @@
-package handlers
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/m-drobynin/go-musthave-diploma/internal/service"
+)
 
 // Получение текущего баланса пользователя
 // Хендлер: GET /api/user/balance.
@@ -20,3 +28,29 @@ package handlers
 
 // 401 — пользователь не авторизован.
 // 500 — внутренняя ошибка сервера.
+
+func BuildUserBalanceHandler(userService service.UsersService) func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		login := r.Context().Value(model.UserLoginKey).(string)
+		user, err := userService.GetUser(r.Context(), login)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
+		response := BalanceResponse{
+			Current:   user.CurrentPoints,
+			Withdrawn: user.WithdrawnPoints,
+		}
+
+		res, err := json.Marshal(response)
+
+		if err != nil {
+			handleError(w, err)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(res)
+	}
+}

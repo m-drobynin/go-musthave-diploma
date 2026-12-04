@@ -1,4 +1,12 @@
-package handlers
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/m-drobynin/go-musthave-diploma/internal/service"
+)
 
 // Получение информации о выводе средств
 // Хендлер: GET /api/user/withdrawals.
@@ -24,3 +32,30 @@ package handlers
 // 204 — нет ни одного списания.
 // 401 — пользователь не авторизован.
 // 500 — внутренняя ошибка сервера.
+
+func BuildUserWithdrawalsHandler(withdrawalsService service.WithdrawalsService) func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		login := r.Context().Value(model.UserLoginKey).(string)
+		withdrawals, err := withdrawalsService.GetUserWithdrawals(r.Context(), login)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
+		if len(*withdrawals) == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			w.Write([]byte(http.StatusText(http.StatusNoContent)))
+			return
+		}
+
+		res, err := json.Marshal(*withdrawals)
+
+		if err != nil {
+			handleError(w, err)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(res)
+	}
+}

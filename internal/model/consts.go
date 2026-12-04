@@ -1,5 +1,5 @@
 package model
 
-type userIDContextKey string
+type userLoginContextKey string
 
-const UserIDKey userIDContextKey = "user_id"
+const UserLoginKey userLoginContextKey = "user_login"

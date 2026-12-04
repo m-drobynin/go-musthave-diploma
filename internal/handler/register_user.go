@@ -1,4 +1,10 @@
-package handlers
+package handler
+
+import (
+	"net/http"
+
+	"github.com/m-drobynin/go-musthave-diploma/internal/service"
+)
 
 // Регистрация пользователя
 // Хендлер: POST /api/user/register.
@@ -19,3 +25,24 @@ package handlers
 // 400 — неверный формат запроса;
 // 409 — логин уже занят;
 // 500 — внутренняя ошибка сервера.
+
+func BuildRegisterUserHandler(userService service.UsersService) func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		request := parseLoginReqestInfo(w, r)
+		loginResult, err := userService.Register(r.Context(), request.Login, request.Password)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
+		http.SetCookie(w, &http.Cookie{
+			Name:     "Authorization",
+			Value:    loginResult.Token,
+			Path:     "/",
+			HttpOnly: true,
+		})
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(http.StatusText(http.StatusOK)))
+	}
+}

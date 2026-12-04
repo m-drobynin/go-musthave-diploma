@@ -1,6 +1,6 @@
 package utils
 
-func CheckLuhn() {
+func CheckLuhn(orderNumber string) bool {
 	//	function checkLuhn(string purportedCC) {
 	//	    int sum := 0
 	//	    int nDigits := length(purportedCC)
@@ -32,4 +32,5 @@ func CheckLuhn() {
 	//	  }
 	//	  return Number(sum % 10) === 0;
 	//	}
+	return true
 }
