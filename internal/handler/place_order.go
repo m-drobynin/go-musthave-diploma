@@ -62,13 +62,13 @@ func BuildPlaceOrderHandler(ordersService service.OrdersService) func(w http.Res
 		err = ordersService.Register(r.Context(), login, orderNumber)
 
 		if err != nil {
-			if errors.Is(err, service.ErrOrderAlreadyRegistered) {
+			if errors.Is(err, model.ErrOrderAlreadyRegistered) {
 				w.WriteHeader(http.StatusOK)
 				w.Write([]byte(http.StatusText(http.StatusOK)))
 				return
 			}
 
-			if errors.Is(err, service.ErrOrderAlreadyRegisteredByOtherUser) {
+			if errors.Is(err, model.ErrOrderAlreadyRegisteredByOtherUser) {
 				w.WriteHeader(http.StatusConflict)
 				w.Write([]byte(http.StatusText(http.StatusConflict)))
 				return

@@ -1,0 +1,101 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"time"
+
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+)
+
+const withdrawalFields = `order_number, login, sum, processed_at`
+const insertWithdrawalSQL = `INSERT INTO withdrawals (` + withdrawalFields + `) VALUES ($1, $2, $3, $4)`
+const getUserWithdrawalsSQL = `SELECT ` + withdrawalFields + ` FROM withdrawals WHERE login=$1`
+const getUserWithdrawalSumSQL = `SELECT SUM(sum) FROM withdrawals WHERE login=$1`
+const subtractUserPointsSQL = `UPDATE users SET current_points=current_points-$2 WHERE login=$1`
+
+type WithdrawalsDB struct {
+	db *sql.DB
+}
+
+func NewWithdrawalsDB(db *sql.DB) *WithdrawalsDB {
+	res := &WithdrawalsDB{
+		db: db,
+	}
+
+	return res
+}
+
+func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber string, sum float64) error {
+	tx, err := psDb.db.Begin()
+
+	if err != nil {
+		return err
+	}
+
+	defer tx.Rollback()
+
+	_, err = tx.ExecContext(ctx, insertWithdrawalSQL, orderNumber, login, sum, time.Now().UTC())
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, subtractUserPointsSQL, login, sum)
+
+	if err != nil {
+		return err
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (psDb *WithdrawalsDB) GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error) {
+	rows, err := psDb.db.QueryContext(ctx, getUserWithdrawalsSQL, login)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	var result []model.Withdrawal
+
+	for rows.Next() {
+		var row model.Withdrawal
+		err = rows.Scan(&row.OrderNumber, &row.Login, &row.Sum, &row.ProcessedAt)
+
+		if err != nil {
+			return nil, err
+		}
+
+		result = append(result, row)
+	}
+
+	err = rows.Err()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login string) (float64, error) {
+	row := psDb.db.QueryRowContext(ctx, getUserWithdrawalSumSQL, login)
+
+	var sum float64
+	err := row.Scan(&sum)
+
+	if err != nil {
+		return 0, err
+	}
+
+	return sum, nil
+}

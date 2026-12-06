@@ -29,22 +29,16 @@ import (
 // 401 — пользователь не авторизован.
 // 500 — внутренняя ошибка сервера.
 
-func BuildUserBalanceHandler(userService service.UsersService) func(w http.ResponseWriter, r *http.Request) {
+func BuildUserBalanceHandler(withdrawalsService service.WithdrawalsService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		login := r.Context().Value(model.UserLoginKey).(string)
-		user, err := userService.GetUser(r.Context(), login)
+		balance, err := withdrawalsService.GetUserBalance(r.Context(), login)
 
 		if err != nil {
 			handleError(w, err)
 			return
 		}
-
-		response := BalanceResponse{
-			Current:   user.CurrentPoints,
-			Withdrawn: user.WithdrawnPoints,
-		}
-
-		res, err := json.Marshal(response)
+		res, err := json.Marshal(balance)
 
 		if err != nil {
 			handleError(w, err)

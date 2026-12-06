@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
-	"github.com/m-drobynin/go-musthave-diploma/internal/service"
 )
 
 func handleError(w http.ResponseWriter, err error) {
@@ -24,13 +23,13 @@ func handleError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if errors.Is(err, service.ErrInvalidLogin) {
+	if errors.Is(err, model.ErrInvalidLogin) {
 		w.WriteHeader(http.StatusUnauthorized)
 		w.Write([]byte(http.StatusText(http.StatusUnauthorized)))
 		return
 	}
 
-	if errors.Is(err, service.ErrLoginAlreadyTaken) {
+	if errors.Is(err, model.ErrLoginAlreadyTaken) {
 		w.WriteHeader(http.StatusConflict)
 		w.Write([]byte(http.StatusText(http.StatusConflict)))
 		return

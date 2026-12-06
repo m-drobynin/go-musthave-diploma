@@ -1,11 +1,25 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"github.com/golang-jwt/jwt/v4"
+)
+
+type TokenClaims struct {
+	jwt.RegisteredClaims
+	Login string
+}
 
 type User struct {
-	Login           string
-	CurrentPoints   float64
-	WithdrawnPoints float64
+	Login         string
+	CurrentPoints float64
+	PasswordHash  string
+}
+
+type UserBalance struct {
+	CurrentPoints   float64 `json:"current"`
+	WithdrawnPoints float64 `json:"withdrawn"`
 }
 
 type LoginResult struct {
@@ -22,6 +36,7 @@ const (
 
 type Order struct {
 	Number     string    `json:"number"`
+	Login      string    `json:"login"`
 	Status     string    `json:"status"`
 	Accural    float64   `json:"accural"`
 	UploadedAt time.Time `json:"uploaded_at"`
@@ -29,6 +44,7 @@ type Order struct {
 
 type Withdrawal struct {
 	OrderNumber string    `json:"order"`
+	Login       string    `json:"login"`
 	Sum         float64   `json:"sum"`
 	ProcessedAt time.Time `json:"processed_at"`
 }

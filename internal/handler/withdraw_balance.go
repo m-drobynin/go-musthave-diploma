@@ -66,10 +66,10 @@ func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) 
 		}
 
 		login := r.Context().Value(model.UserLoginKey).(string)
-		_, err = withdrawalsService.Withdraw(r.Context(), login, request.Order, request.Sum)
+		err = withdrawalsService.Withdraw(r.Context(), login, request.Order, request.Sum)
 
 		if err != nil {
-			if errors.Is(err, service.ErrInsufficientBalance) {
+			if errors.Is(err, model.ErrInsufficientBalance) {
 				w.WriteHeader(http.StatusPaymentRequired)
 				w.Write([]byte(http.StatusText(http.StatusPaymentRequired)))
 			}

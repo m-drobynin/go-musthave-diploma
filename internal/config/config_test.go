@@ -14,6 +14,7 @@ func TestGetAppConfig(t *testing.T) {
 		AccuralSystemAddress: "http://accural.com:54321",
 		RunAddress:           "http://localhost:1234",
 		DatabaseURI:          "database_connection_string",
+		JWTSecret:            "jwt_secret_token",
 	}
 
 	cases := []struct {
@@ -27,6 +28,7 @@ func TestGetAppConfig(t *testing.T) {
 				"RUN_ADDRESS":            "http://localhost:1234",
 				"DATABASE_URI":           "database_connection_string",
 				"ACCRUAL_SYSTEM_ADDRESS": "http://accural.com:54321",
+				"JWT_SECRET":             "jwt_secret_token",
 			},
 			cmdArgs: map[string]string{},
 		},
@@ -34,9 +36,10 @@ func TestGetAppConfig(t *testing.T) {
 			name:    "with cmd only",
 			envArgs: map[string]string{},
 			cmdArgs: map[string]string{
-				"-a": "http://localhost:1234",
-				"-d": "database_connection_string",
-				"-r": "http://accural.com:54321",
+				"-a":     "http://localhost:1234",
+				"-d":     "database_connection_string",
+				"-r":     "http://accural.com:54321",
+				"-token": "jwt_secret_token",
 			},
 		},
 		{
@@ -45,11 +48,13 @@ func TestGetAppConfig(t *testing.T) {
 				"RUN_ADDRESS":            "http://localhost:1234",
 				"DATABASE_URI":           "database_connection_string",
 				"ACCRUAL_SYSTEM_ADDRESS": "http://accural.com:54321",
+				"JWT_SECRET":             "jwt_secret_token",
 			},
 			cmdArgs: map[string]string{
-				"-a": "http://localhost:4321",
-				"-d": "env_database_connection_string",
-				"-r": "http://accural.com:1234",
+				"-a":     "http://localhost:4321",
+				"-d":     "cmd_database_connection_string",
+				"-r":     "http://accural.com:1234",
+				"-token": "cmd_jwt_secret_token",
 			},
 		},
 	}
@@ -76,6 +81,7 @@ func TestGetAppConfig(t *testing.T) {
 				"RUN_ADDRESS",
 				"DATABASE_URI",
 				"ACCRUAL_SYSTEM_ADDRESS",
+				"JWT_SECRET",
 			} {
 				t.Setenv(key, tc.envArgs[key])
 			}
@@ -87,6 +93,7 @@ func TestGetAppConfig(t *testing.T) {
 			assert.Equal(t, expectedConfig.RunAddress, res.RunAddress)
 			assert.Equal(t, expectedConfig.DatabaseURI, res.DatabaseURI)
 			assert.Equal(t, expectedConfig.AccuralSystemAddress, res.AccuralSystemAddress)
+			assert.Equal(t, expectedConfig.JWTSecret, res.JWTSecret)
 		})
 	}
 }
