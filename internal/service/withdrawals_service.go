@@ -63,7 +63,5 @@ func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login strin
 		return model.ErrInsufficientBalance
 	}
 
-	// process withdrawal
-
-	return nil
+	return service.db.Create(ctx, login, orderNumber, sum)
 }

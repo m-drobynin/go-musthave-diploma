@@ -51,7 +51,7 @@ func run() error {
 	withdrawalsDB := storage.NewWithdrawalsDB(db)
 
 	usersService := service.NewUsersServiceImpl(usersDB, config.JWTSecret)
-	ordersService := service.NewOrdersServiceImpl(ordersDB)
+	ordersService := service.NewOrdersServiceImpl(ordersDB, usersDB, config.AccuralSystemAddress)
 	withdrawalsService := service.NewWithdrawalsServiceImpl(withdrawalsDB, usersService)
 
 	// go urlsService.RunBatchDeleteWorker(context.Background())

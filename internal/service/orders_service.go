@@ -2,6 +2,12 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"sync"
+	"time"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/internal/storage"
@@ -12,28 +18,127 @@ type OrdersService interface {
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
 }
 
-type OrdersServiceImpl struct {
-	db storage.OrdersDBProvider
+type OrderJob struct {
+	Login       string
+	OrderNumber string
 }
 
-func NewOrdersServiceImpl(db storage.OrdersDBProvider) *OrdersServiceImpl {
+type OrdersServiceImpl struct {
+	mu               sync.Mutex
+	ordersDB         storage.OrdersDBProvider
+	usersDB          storage.UsersDBProvider
+	accuralAddress   string
+	currentOrders    []OrderJob
+	processingOrders chan []OrderJob
+}
+
+type AccuralResponse struct {
+	OrderNumber string  `json:"order"`
+	Status      string  `json:"status"`
+	Accural     float64 `json:"accural"`
+}
+
+func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, usersDB storage.UsersDBProvider, accuralAddress string) *OrdersServiceImpl {
 	service := &OrdersServiceImpl{
-		db: db,
+		ordersDB:         ordersDB,
+		usersDB:          usersDB,
+		accuralAddress:   accuralAddress,
+		currentOrders:    []OrderJob{},
+		processingOrders: make(chan []OrderJob, 100),
 	}
 
 	return service
 }
 
 func (service *OrdersServiceImpl) Register(ctx context.Context, login string, orderNumber string) error {
-	order, err := service.db.Create(ctx, login, orderNumber)
+	order, err := service.ordersDB.Create(ctx, login, orderNumber)
 
-	if order != nil {
-		// process
+	if err != nil {
+		return err
 	}
 
-	return err
+	service.mu.Lock()
+	defer service.mu.Unlock()
+
+	service.currentOrders = append(service.currentOrders, OrderJob{
+		Login:       order.Login,
+		OrderNumber: order.Number,
+	})
+
+	return nil
 }
 
 func (service *OrdersServiceImpl) GetUserOrders(ctx context.Context, login string) (*[]model.Order, error) {
-	return service.db.GetUserOrders(ctx, login)
+	return service.ordersDB.GetUserOrders(ctx, login)
+}
+
+func (service *OrdersServiceImpl) RunProcessOrdersWorker(ctx context.Context) {
+	go service.startOrdersWorker(ctx)
+	go service.startScheduler(ctx)
+}
+
+func (service *OrdersServiceImpl) startScheduler(ctx context.Context) {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			service.mu.Lock()
+
+			batch := service.currentOrders
+			service.processingOrders <- batch
+			service.currentOrders = []OrderJob{}
+
+			service.mu.Unlock()
+		}
+	}
+}
+
+func (service *OrdersServiceImpl) startOrdersWorker(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case orderJobs, ok := <-service.processingOrders:
+			if !ok {
+				return
+			}
+
+			for _, order := range orderJobs {
+				service.processOrder(ctx, order)
+			}
+		}
+	}
+}
+
+func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) {
+	resp, err := http.Get(service.accuralAddress + `/api/orders/` + order.OrderNumber)
+
+	if err != nil {
+		log.Printf("error while requesting accural for %v", order.OrderNumber)
+		return
+	}
+
+	body, err := io.ReadAll(resp.Body)
+
+	if err != nil {
+		log.Printf("error while reading accural body for %v", order.OrderNumber)
+		return
+	}
+
+	var response AccuralResponse
+
+	if err = json.Unmarshal(body, &response); err != nil {
+		log.Printf("error while unmarshalling accural response for %v", order.OrderNumber)
+		return
+	}
+
+	service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accural)
+
+	if response.Status == model.OrderStatusProcessed && response.Accural != 0 {
+		service.usersDB.AddPoints(ctx, order.Login, response.Accural)
+	}
 }

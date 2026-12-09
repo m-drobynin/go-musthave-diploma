@@ -14,8 +14,7 @@ import (
 const orderFields = `number, login, status, accural, uploaded_at`
 const insertOrderSQL = `INSERT INTO orders (` + orderFields + `) VALUES ($1, $2, $3, $4, $5)`
 const getUserOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE login=$1`
-const updateStatusSQL = `UPDATE orders SET status=$2 WHERE number=$1`
-const updateAccuralSQL = `UPDATE orders SET accural=$2 WHERE number=$1`
+const updateOrderSQL = `UPDATE orders SET status=$2, accural=$3 WHERE number=$1`
 
 type OrdersDB struct {
 	db *sql.DB
@@ -84,12 +83,7 @@ func (psDb *OrdersDB) GetUserOrders(ctx context.Context, login string) (*[]model
 	return &result, nil
 }
 
-func (psDb *OrdersDB) UpdateStatus(ctx context.Context, orderNumber string, status string) error {
-	_, err := psDb.db.ExecContext(ctx, updateStatusSQL, orderNumber, status)
-	return err
-}
-
-func (psDb *OrdersDB) UpdateAccural(ctx context.Context, orderNumber string, accural float64) error {
-	_, err := psDb.db.ExecContext(ctx, updateAccuralSQL, orderNumber, accural)
+func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, status string, accural float64) error {
+	_, err := psDb.db.ExecContext(ctx, updateOrderSQL, orderNumber, status, accural)
 	return err
 }

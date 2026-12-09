@@ -15,8 +15,7 @@ type UsersDBProvider interface {
 type OrdersDBProvider interface {
 	Create(ctx context.Context, login string, orderNumber string) (*model.Order, error)
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
-	UpdateStatus(ctx context.Context, orderNumber string, status string) error
-	UpdateAccural(ctx context.Context, orderNumber string, accural float64) error
+	UpdateOrder(ctx context.Context, orderNumber string, status string, accural float64) error
 }
 
 type WithdrawalsDBProvider interface {
