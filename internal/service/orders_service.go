@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -57,13 +56,7 @@ func (service *OrdersServiceImpl) Register(ctx context.Context, login string, or
 		return err
 	}
 
-	service.mu.Lock()
-	defer service.mu.Unlock()
-
-	service.currentOrders = append(service.currentOrders, OrderJob{
-		Login:       order.Login,
-		OrderNumber: order.Number,
-	})
+	service.addCurrentOrder(order.Login, order.Number)
 
 	return nil
 }
@@ -108,37 +101,57 @@ func (service *OrdersServiceImpl) startOrdersWorker(ctx context.Context) {
 			}
 
 			for _, order := range orderJobs {
-				service.processOrder(ctx, order)
+				accRes, err := service.processOrder(ctx, order)
+
+				if err != nil || (accRes != nil && accRes.Status == model.OrderStatusNew || accRes.Status == model.OrderStatusProcessing) {
+					service.addCurrentOrder(order.Login, order.OrderNumber)
+				}
 			}
 		}
 	}
 }
 
-func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) {
+func (service *OrdersServiceImpl) addCurrentOrder(login string, number string) {
+	service.mu.Lock()
+	service.currentOrders = append(service.currentOrders, OrderJob{
+		Login:       login,
+		OrderNumber: number,
+	})
+	service.mu.Unlock()
+}
+
+func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) (*AccuralResponse, error) {
 	resp, err := http.Get(service.accuralAddress + `/api/orders/` + order.OrderNumber)
 
 	if err != nil {
-		log.Printf("error while requesting accural for %v", order.OrderNumber)
-		return
+		return nil, err
 	}
 
 	body, err := io.ReadAll(resp.Body)
 
 	if err != nil {
-		log.Printf("error while reading accural body for %v", order.OrderNumber)
-		return
+		return nil, err
 	}
 
 	var response AccuralResponse
 
 	if err = json.Unmarshal(body, &response); err != nil {
-		log.Printf("error while unmarshalling accural response for %v", order.OrderNumber)
-		return
+		return nil, err
 	}
 
-	service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accural)
+	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accural)
+
+	if err != nil {
+		return nil, err
+	}
 
 	if response.Status == model.OrderStatusProcessed && response.Accural != 0 {
-		service.usersDB.AddPoints(ctx, order.Login, response.Accural)
+		err = service.usersDB.AddPoints(ctx, order.Login, response.Accural)
+
+		if err != nil {
+			return nil, err
+		}
 	}
+
+	return &response, nil
 }
