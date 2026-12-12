@@ -12,6 +12,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/stretchr/testify/require"
 )
 
 const newOrderNumber = "order_number_new"
@@ -74,39 +75,67 @@ func TestOrdersService(t *testing.T) {
 		Login:  userLogin,
 		Number: invaildOrderNumber,
 	}, nil)
-	// ordersDB.EXPECT().Create(gomock.Any(), userLogin, processingOrderNumber).Return(&model.Order{
-	// 	Login:  userLogin,
-	// 	Number: processingOrderNumber,
-	// }, nil)
-	// ordersDB.EXPECT().Create(gomock.Any(), userLogin, processedOrderNumber).Return(&model.Order{
-	// 	Login:  userLogin,
-	// 	Number: processedOrderNumber,
-	// }, nil)
 
-	// processing
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusNew, gomock.Any()).Do(func(context.Context, string, string, float64) {
+	onUpdate := make(chan struct{})
+	timeout := time.After(2 * time.Second)
+
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusNew, gomock.Any()).Do(
+		func(context.Context, string, string, float64) {
+			onUpdate <- struct{}{}
+		})
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), invaildOrderNumber, model.OrderStatusInvalid, gomock.Any())
+
+	// scheduling the first batch
+	ordersService.Register(t.Context(), userLogin, newOrderNumber)
+	ordersService.Register(t.Context(), userLogin, invaildOrderNumber)
+
+	usersDB.EXPECT().AddPoints(gomock.Any(), userLogin, float64(100)).MinTimes(3)
+
+	select {
+	case <-onUpdate:
 		accuralMockResponses[newOrderNumber] = AccuralResponse{
 			OrderNumber: newOrderNumber,
 			Status:      model.OrderStatusProcessed,
 			Accural:     100,
 		}
-	})
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), invaildOrderNumber, model.OrderStatusInvalid, gomock.Any())
 
-	ordersService.Register(t.Context(), userLogin, newOrderNumber)
-	ordersService.Register(t.Context(), userLogin, invaildOrderNumber)
+		// fisrt unprocessed order must be rescheduled
+		ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusProcessed, gomock.Any())
+	case <-timeout:
+		require.Fail(t, "timed out")
+	}
 
-	time.Sleep(250 * time.Millisecond)
+	ordersDB.EXPECT().Create(gomock.Any(), userLogin, processingOrderNumber).Return(&model.Order{
+		Login:  userLogin,
+		Number: processingOrderNumber,
+	}, nil)
+	ordersDB.EXPECT().Create(gomock.Any(), userLogin, processedOrderNumber).Return(&model.Order{
+		Login:  userLogin,
+		Number: processedOrderNumber,
+	}, nil)
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, model.OrderStatusProcessing, gomock.Any()).Do(
+		func(context.Context, string, string, float64) {
+			onUpdate <- struct{}{}
+		})
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processedOrderNumber, model.OrderStatusProcessed, gomock.Any())
 
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusProcessed, gomock.Any())
+	// scheduling the second batch
+	ordersService.Register(t.Context(), userLogin, processingOrderNumber)
+	ordersService.Register(t.Context(), userLogin, processedOrderNumber)
 
-	// ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusNew, gomock.Any())
-	// ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, model.OrderStatusProcessing, gomock.Any())
-	// ordersDB.EXPECT().UpdateOrder(gomock.Any(), processedOrderNumber, model.OrderStatusProcessed, gomock.Any())
-	// usersDB.EXPECT().AddPoints(gomock.Any(), userLogin, float64(100)).MinTimes(2)
+	select {
+	case <-onUpdate:
+		accuralMockResponses[processingOrderNumber] = AccuralResponse{
+			OrderNumber: processingOrderNumber,
+			Status:      model.OrderStatusProcessed,
+			Accural:     100,
+		}
 
-	// ordersService.Register(t.Context(), userLogin, processingOrderNumber)
-	// ordersService.Register(t.Context(), userLogin, processedOrderNumber)
+		// second unprocessed order must be rescheduled
+		ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, model.OrderStatusProcessed, gomock.Any())
+	case <-timeout:
+		require.Fail(t, "timed out")
+	}
 
 	time.Sleep(200 * time.Millisecond)
 	cancelCtx()
