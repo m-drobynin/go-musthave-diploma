@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
@@ -52,9 +53,9 @@ func run() error {
 
 	usersService := service.NewUsersServiceImpl(usersDB, config.JWTSecret)
 	ordersService := service.NewOrdersServiceImpl(ordersDB, usersDB, config.AccuralSystemAddress)
-	withdrawalsService := service.NewWithdrawalsServiceImpl(withdrawalsDB, usersService)
+	withdrawalsService := service.NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
 
-	// go urlsService.RunBatchDeleteWorker(context.Background())
+	go ordersService.RunProcessOrdersWorker(context.Background())
 
 	r := chi.NewRouter()
 

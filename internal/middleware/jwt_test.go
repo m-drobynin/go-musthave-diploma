@@ -1,114 +1,122 @@
 package middleware
 
-// import (
-// 	"net/http"
-// 	"net/http/httptest"
-// 	"testing"
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
 
-// 	"github.com/go-chi/chi/v5"
-// 	"github.com/golang/mock/gomock"
-// 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
-// 	"github.com/m-drobynin/go-musthave-diploma/mocks"
-// 	"github.com/stretchr/testify/assert"
-// 	"github.com/stretchr/testify/require"
-// 	"resty.dev/v3"
-// )
+	"github.com/go-chi/chi/v5"
+	"github.com/golang/mock/gomock"
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/stretchr/testify/require"
+	"resty.dev/v3"
+)
 
-// var mockHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
+func TestJwtAuthorizationMiddlewareNoCookie(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	userService := mocks.NewMockUsersService(ctrl)
 
-// const testJWTSecret = "secret"
+	var ctxRes interface{}
 
-// func TestJwtAuthorizationMiddlewareSuccess(t *testing.T) {
-// 	ctrl := gomock.NewController(t)
-// 	defer ctrl.Finish()
-// 	service := mocks.NewMockUsersService(ctrl)
+	mockHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctxRes = r.Context().Value(model.UserLoginKey)
+	})
 
-// 	r := chi.NewRouter()
-// 	r.Get("/", NewJwtHandler(mockHandler, service, testJWTSecret))
+	mw := NewJwtAuthorizationMiddleware(userService)
 
-// 	ts := httptest.NewServer(r)
-// 	defer ts.Close()
+	r := chi.NewRouter()
+	r.Use(mw)
+	r.Get("/", mockHandler)
 
-// 	userID := "test_user_id"
-// 	jwtToken, err := buildJWT(userID, testJWTSecret)
-// 	assert.NoError(t, err, "error while building jwt")
+	ts := httptest.NewServer(r)
+	defer ts.Close()
 
-// 	req := resty.New().R()
-// 	req.Method = "GET"
-// 	req.URL = ts.URL
-// 	req.Cookies = []*http.Cookie{
-// 		{
-// 			Name:  authCookieName,
-// 			Value: jwtToken,
-// 		},
-// 	}
+	_, err := http.Get(ts.URL)
+	require.NoError(t, err, "error making HTTP request")
+	require.Equal(t, nil, ctxRes)
+}
 
-// 	service.EXPECT().GetByID(gomock.Any(), userID).Return(&model.User{
-// 		UserID: userID,
-// 	}, nil)
+func TestJwtAuthorizationMiddlewareInvalidCookie(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	userService := mocks.NewMockUsersService(ctrl)
 
-// 	resp, err := req.Send()
-// 	require.NoError(t, err, "error making HTTP request")
+	var ctxRes interface{}
 
-// 	assert.Contains(t, resp.Header().Get("Set-Cookie"), jwtToken, "response cookie is unset")
-// }
+	mockHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctxRes = r.Context().Value(model.UserLoginKey)
+	})
 
-// func TestJwtAuthorizationMiddlewareNoCookie(t *testing.T) {
-// 	ctrl := gomock.NewController(t)
-// 	defer ctrl.Finish()
-// 	service := mocks.NewMockUsersService(ctrl)
+	mw := NewJwtAuthorizationMiddleware(userService)
 
-// 	r := chi.NewRouter()
-// 	r.Get("/", NewJwtHandler(mockHandler, service, testJWTSecret))
+	r := chi.NewRouter()
+	r.Use(mw)
+	r.Get("/", mockHandler)
 
-// 	ts := httptest.NewServer(r)
-// 	defer ts.Close()
+	ts := httptest.NewServer(r)
+	defer ts.Close()
 
-// 	userID := "test_user_id"
+	jwtToken := "jwt_token"
 
-// 	req := resty.New().R()
-// 	req.Method = "GET"
-// 	req.URL = ts.URL
+	req := resty.New().R()
+	req.Method = "GET"
+	req.URL = ts.URL
+	req.Cookies = []*http.Cookie{
+		{
+			Name:  "Authorization",
+			Value: jwtToken,
+		},
+	}
 
-// 	service.EXPECT().Create(gomock.Any()).Return(&model.User{
-// 		UserID: userID,
-// 	}, nil)
+	userService.EXPECT().AuthenticateUser(gomock.Any(), jwtToken).Return(nil, errors.New("error"))
 
-// 	resp, err := req.Send()
-// 	require.NoError(t, err, "error making HTTP request")
+	resp, err := req.Send()
+	require.NoError(t, err, "error making HTTP request")
+	require.Equal(t, http.StatusUnauthorized, resp.StatusCode())
+	require.Equal(t, nil, ctxRes)
+}
 
-// 	assert.Contains(t, resp.Header().Get("Set-Cookie"), "Authorization=", "response cookie is unset")
-// }
+func TestJwtAuthorizationMiddlewareSuccess(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	userService := mocks.NewMockUsersService(ctrl)
 
-// func TestJwtAuthorizationMiddlewareNoUserID(t *testing.T) {
-// 	ctrl := gomock.NewController(t)
-// 	defer ctrl.Finish()
-// 	service := mocks.NewMockUsersService(ctrl)
+	var ctxRes interface{}
 
-// 	r := chi.NewRouter()
-// 	r.Get("/", NewJwtHandler(mockHandler, service, testJWTSecret))
+	mockHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctxRes = r.Context().Value(model.UserLoginKey)
+	})
 
-// 	ts := httptest.NewServer(r)
-// 	defer ts.Close()
+	mw := NewJwtAuthorizationMiddleware(userService)
 
-// 	userID := "test_user_id"
-// 	jwtToken, err := buildJWT(userID, testJWTSecret)
-// 	assert.NoError(t, err, "error while building jwt")
+	r := chi.NewRouter()
+	r.Use(mw)
+	r.Get("/", mockHandler)
 
-// 	req := resty.New().R()
-// 	req.Method = "GET"
-// 	req.URL = ts.URL
-// 	req.Cookies = []*http.Cookie{
-// 		{
-// 			Name:  authCookieName,
-// 			Value: jwtToken,
-// 		},
-// 	}
+	ts := httptest.NewServer(r)
+	defer ts.Close()
 
-// 	service.EXPECT().GetByID(gomock.Any(), userID).Return(nil, model.ErrDBNotFound)
+	jwtToken := "jwt_token"
+	userLogin := "user_login"
 
-// 	resp, err := req.Send()
-// 	require.NoError(t, err, "error making HTTP request")
+	req := resty.New().R()
+	req.Method = "GET"
+	req.URL = ts.URL
+	req.Cookies = []*http.Cookie{
+		{
+			Name:  "Authorization",
+			Value: jwtToken,
+		},
+	}
 
-// 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode(), "response cookie is unset")
-// }
+	userService.EXPECT().AuthenticateUser(gomock.Any(), jwtToken).Return(&model.User{
+		Login: userLogin,
+	}, nil)
+
+	_, err := req.Send()
+	require.NoError(t, err, "error making HTTP request")
+	require.Equal(t, userLogin, ctxRes)
+}

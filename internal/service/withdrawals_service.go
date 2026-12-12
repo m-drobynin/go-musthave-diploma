@@ -14,31 +14,31 @@ type WithdrawalsService interface {
 }
 
 type WithdrawalsServiceImpl struct {
-	db           storage.WithdrawalsDBProvider
-	usersService UsersService
+	withdrawalsDB storage.WithdrawalsDBProvider
+	usersDB       storage.UsersDBProvider
 }
 
-func NewWithdrawalsServiceImpl(db storage.WithdrawalsDBProvider, usersService UsersService) *WithdrawalsServiceImpl {
+func NewWithdrawalsServiceImpl(withdrawalsDB storage.WithdrawalsDBProvider, usersDB storage.UsersDBProvider) *WithdrawalsServiceImpl {
 	service := &WithdrawalsServiceImpl{
-		db:           db,
-		usersService: usersService,
+		withdrawalsDB: withdrawalsDB,
+		usersDB:       usersDB,
 	}
 
 	return service
 }
 
 func (service *WithdrawalsServiceImpl) GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error) {
-	return service.db.GetUserWithdrawals(ctx, login)
+	return service.withdrawalsDB.GetUserWithdrawals(ctx, login)
 }
 
 func (service *WithdrawalsServiceImpl) GetUserBalance(ctx context.Context, login string) (*model.UserBalance, error) {
-	user, err := service.usersService.GetUser(ctx, login)
+	user, err := service.usersDB.GetByLogin(ctx, login)
 
 	if err != nil {
 		return nil, err
 	}
 
-	sum, err := service.db.GetUserWithdrawalSum(ctx, login)
+	sum, err := service.withdrawalsDB.GetUserWithdrawalSum(ctx, login)
 
 	if err != nil {
 		return nil, err
@@ -53,7 +53,7 @@ func (service *WithdrawalsServiceImpl) GetUserBalance(ctx context.Context, login
 }
 
 func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login string, orderNumber string, sum float64) error {
-	user, err := service.usersService.GetUser(ctx, login)
+	user, err := service.usersDB.GetByLogin(ctx, login)
 
 	if err != nil {
 		return err
@@ -63,5 +63,5 @@ func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login strin
 		return model.ErrInsufficientBalance
 	}
 
-	return service.db.Create(ctx, login, orderNumber, sum)
+	return service.withdrawalsDB.Create(ctx, login, orderNumber, sum)
 }

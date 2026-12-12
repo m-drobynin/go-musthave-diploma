@@ -140,3 +140,30 @@ func TestOrdersService(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	cancelCtx()
 }
+
+func TestGetGetUserOrders(t *testing.T) {
+	// service init
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
+	usersDB := mocks.NewMockUsersDBProvider(ctrl)
+	ordersService := NewOrdersServiceImpl(ordersDB, usersDB, "")
+
+	ordersMock := []model.Order{
+		{
+			Number: newOrderNumber,
+			Login:  userLogin,
+		},
+		{
+			Number: processedOrderNumber,
+			Login:  userLogin,
+		},
+	}
+
+	ordersDB.EXPECT().GetUserOrders(gomock.Any(), userLogin).Return(&ordersMock, nil)
+
+	res, err := ordersService.GetUserOrders(t.Context(), userLogin)
+
+	require.NoError(t, err)
+	require.Equal(t, res, &ordersMock)
+}
