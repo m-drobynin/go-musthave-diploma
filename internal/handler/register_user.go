@@ -28,7 +28,13 @@ import (
 
 func BuildRegisterUserHandler(userService service.UsersService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		request := parseLoginReqestInfo(w, r)
+		request, err := parseLoginReqestInfo(w, r)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
 		loginResult, err := userService.Register(r.Context(), request.Login, request.Password)
 
 		if err != nil {

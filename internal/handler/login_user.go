@@ -28,38 +28,40 @@ import (
 // 401 — неверная пара логин/пароль;
 // 500 — внутренняя ошибка сервера.
 
-func parseLoginReqestInfo(w http.ResponseWriter, r *http.Request) *LoginRequest {
+func parseLoginReqestInfo(w http.ResponseWriter, r *http.Request) (*LoginRequest, error) {
 	if r.Header.Get("Content-Type") != "application/json" {
-		handleError(w, ErrBadRequest)
-		return nil
+		return nil, ErrBadRequest
 	}
 
 	bodyReader := http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	body, err := io.ReadAll(bodyReader)
 
 	if err != nil {
-		handleError(w, fmt.Errorf("error while reading body: %v: %w", err, ErrInternal))
-		return nil
+		return nil, fmt.Errorf("error while reading body: %v: %w", err, ErrInternal)
 	}
 
 	if len(body) == 0 {
-		handleError(w, fmt.Errorf("body is empty: %v: %w", err, ErrBadRequest))
-		return nil
+		return nil, fmt.Errorf("body is empty: %v: %w", err, ErrBadRequest)
 	}
 
 	var request LoginRequest
 
 	if err = json.Unmarshal(body, &request); err != nil {
-		handleError(w, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrInternal))
-		return nil
+		return nil, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrInternal)
 	}
 
-	return &request
+	return &request, nil
 }
 
 func BuildLoginUserHandler(userService service.UsersService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		request := parseLoginReqestInfo(w, r)
+		request, err := parseLoginReqestInfo(w, r)
+
+		if err != nil {
+			handleError(w, err)
+			return
+		}
+
 		loginResult, err := userService.Login(r.Context(), request.Login, request.Password)
 
 		if err != nil {
