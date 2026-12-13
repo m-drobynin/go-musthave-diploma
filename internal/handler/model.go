@@ -1,5 +1,7 @@
 package handler
 
+import "github.com/shopspring/decimal"
+
 const maxBodyBytes = 1024
 
 type LoginRequest struct {
@@ -8,6 +10,6 @@ type LoginRequest struct {
 }
 
 type WithdrawRequest struct {
-	Order string  `json:"order"`
-	Sum   float64 `json:"sum"`
+	Order string          `json:"order"`
+	Sum   decimal.Decimal `json:"sum"`
 }

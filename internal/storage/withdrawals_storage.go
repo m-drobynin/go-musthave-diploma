@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/shopspring/decimal"
 )
 
 const withdrawalFields = `order_number, login, sum, processed_at`
@@ -26,8 +27,8 @@ func NewWithdrawalsDB(db *sql.DB) *WithdrawalsDB {
 	return res
 }
 
-func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber string, sum float64) error {
-	tx, err := psDb.db.Begin()
+func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error {
+	tx, err := psDb.db.BeginTx(ctx, nil)
 
 	if err != nil {
 		return err
@@ -91,21 +92,21 @@ func (psDb *WithdrawalsDB) GetUserWithdrawals(ctx context.Context, login string)
 	return &result, nil
 }
 
-func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login string) (float64, error) {
+func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login string) (decimal.Decimal, error) {
 	row := psDb.db.QueryRowContext(ctx, getUserWithdrawalSumSQL, login)
 
-	var sum sql.NullFloat64
+	var sum decimal.NullDecimal
 	err := row.Scan(&sum)
 
 	if err != nil || !sum.Valid {
-		return 0, err
+		return decimal.Zero, err
 	}
 
 	_, err = sum.Value()
 
 	if err != nil {
-		return 0, err
+		return decimal.Zero, err
 	}
 
-	return sum.Float64, nil
+	return sum.Decimal, nil
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/shopspring/decimal"
 )
 
 const userFields = `login, password_hash, current_points`
@@ -30,7 +31,7 @@ func (psDb *UsersDB) Create(ctx context.Context, login string, passwordHash stri
 	user := model.User{
 		Login:         login,
 		PasswordHash:  passwordHash,
-		CurrentPoints: 0,
+		CurrentPoints: decimal.Zero,
 	}
 
 	_, err := psDb.db.ExecContext(ctx, insertUserSQL, user.Login, user.PasswordHash, 0)

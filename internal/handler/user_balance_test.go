@@ -10,6 +10,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,8 +40,8 @@ func TestUserBalanceSuccess(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	mockBalance := model.UserBalance{
-		WithdrawnPoints: 100,
-		CurrentPoints:   200,
+		WithdrawnPoints: decimal.NewFromInt(100),
+		CurrentPoints:   decimal.NewFromInt(200),
 	}
 
 	withdrawalsService.EXPECT().GetUserBalance(gomock.Any(), userLogin).Return(&mockBalance, nil)

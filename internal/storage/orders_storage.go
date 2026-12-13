@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/shopspring/decimal"
 )
 
 const orderFields = `number, login, status, accrual, uploaded_at`
@@ -36,7 +37,7 @@ func (psDb *OrdersDB) Create(ctx context.Context, login string, orderNumber stri
 		Number:     orderNumber,
 		Login:      login,
 		Status:     model.OrderStatusNew,
-		Accrual:    0,
+		Accrual:    decimal.Zero,
 		UploadedAt: time.Now(),
 	}
 
@@ -112,8 +113,8 @@ func (psDb *OrdersDB) GetOrder(ctx context.Context, orderNumber string) (*model.
 	return &order, nil
 }
 
-func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, login string, accrualStatus string, accrual float64) error {
-	tx, err := psDb.db.Begin()
+func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, login string, accrualStatus string, accrual decimal.Decimal) error {
+	tx, err := psDb.db.BeginTx(ctx, nil)
 
 	if err != nil {
 		return err
@@ -143,7 +144,7 @@ func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, login
 		return model.ErrNotUpdated
 	}
 
-	if accrualStatus == model.AccrualStatusProcessed && accrual > 0 {
+	if accrualStatus == model.AccrualStatusProcessed && accrual.GreaterThan(decimal.Zero) {
 		_, err = tx.ExecContext(ctx, addPointsSQL, login, accrual)
 
 		if err != nil {

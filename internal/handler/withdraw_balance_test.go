@@ -11,6 +11,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 )
 
@@ -74,7 +75,7 @@ func TestWithdrawBalanceHandlerInsufficientBalance(t *testing.T) {
 
 	request := WithdrawRequest{
 		Order: "12345678903",
-		Sum:   100500,
+		Sum:   decimal.NewFromInt(100500),
 	}
 	reqJSONBytes, err := json.Marshal(request)
 	require.NoError(t, err)
@@ -100,7 +101,7 @@ func TestWithdrawBalanceHandlerSuccess(t *testing.T) {
 
 	request := WithdrawRequest{
 		Order: "12345678903",
-		Sum:   100500,
+		Sum:   decimal.NewFromInt(100500),
 	}
 	reqJSONBytes, err := json.Marshal(request)
 	require.NoError(t, err)

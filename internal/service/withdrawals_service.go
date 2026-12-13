@@ -5,11 +5,12 @@ import (
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/internal/storage"
+	"github.com/shopspring/decimal"
 )
 
 type WithdrawalsService interface {
 	GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error)
-	Withdraw(ctx context.Context, login string, orderNumber string, sum float64) error
+	Withdraw(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error
 	GetUserBalance(ctx context.Context, login string) (*model.UserBalance, error)
 }
 
@@ -52,8 +53,8 @@ func (service *WithdrawalsServiceImpl) GetUserBalance(ctx context.Context, login
 	return balance, nil
 }
 
-func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login string, orderNumber string, sum float64) error {
-	if sum <= 0 {
+func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error {
+	if sum.LessThan(decimal.Zero) {
 		return model.ErrIncorrectSum
 	}
 
@@ -63,7 +64,7 @@ func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login strin
 		return err
 	}
 
-	if sum > user.CurrentPoints {
+	if sum.GreaterThan(user.CurrentPoints) {
 		return model.ErrInsufficientBalance
 	}
 

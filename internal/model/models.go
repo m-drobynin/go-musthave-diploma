@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/shopspring/decimal"
 )
 
 type TokenClaims struct {
@@ -13,13 +14,13 @@ type TokenClaims struct {
 
 type User struct {
 	Login         string
-	CurrentPoints float64
+	CurrentPoints decimal.Decimal
 	PasswordHash  string
 }
 
 type UserBalance struct {
-	CurrentPoints   float64 `json:"current"`
-	WithdrawnPoints float64 `json:"withdrawn"`
+	CurrentPoints   decimal.Decimal `json:"current"`
+	WithdrawnPoints decimal.Decimal `json:"withdrawn"`
 }
 
 type LoginResult struct {
@@ -40,16 +41,16 @@ const (
 )
 
 type Order struct {
-	Number     string    `json:"number"`
-	Login      string    `json:"-"`
-	Status     string    `json:"status"`
-	Accrual    float64   `json:"accrual,omitempty"`
-	UploadedAt time.Time `json:"uploaded_at"`
+	Number     string          `json:"number"`
+	Login      string          `json:"-"`
+	Status     string          `json:"status"`
+	Accrual    decimal.Decimal `json:"accrual,omitempty"`
+	UploadedAt time.Time       `json:"uploaded_at"`
 }
 
 type Withdrawal struct {
-	OrderNumber string    `json:"order"`
-	Login       string    `json:"-"`
-	Sum         float64   `json:"sum"`
-	ProcessedAt time.Time `json:"processed_at"`
+	OrderNumber string          `json:"order"`
+	Login       string          `json:"-"`
+	Sum         decimal.Decimal `json:"sum"`
+	ProcessedAt time.Time       `json:"processed_at"`
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 )
 
@@ -80,7 +81,7 @@ func TestOrdersServiceProcessPendingOrders(t *testing.T) {
 		processedOrderNumber: {
 			OrderNumber: processedOrderNumber,
 			Status:      model.AccrualStatusProcessed,
-			Accrual:     100,
+			Accrual:     decimal.NewFromInt(100),
 		},
 	}
 	ordersMock := []model.Order{

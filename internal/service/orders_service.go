@@ -11,6 +11,7 @@ import (
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/internal/storage"
+	"github.com/shopspring/decimal"
 )
 
 type OrdersService interface {
@@ -24,9 +25,9 @@ type OrdersServiceImpl struct {
 }
 
 type AccrualResponse struct {
-	OrderNumber string  `json:"order"`
-	Status      string  `json:"status"`
-	Accrual     float64 `json:"accrual"`
+	OrderNumber string          `json:"order"`
+	Status      string          `json:"status"`
+	Accrual     decimal.Decimal `json:"accrual"`
 }
 
 func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, accrualAddress string) *OrdersServiceImpl {

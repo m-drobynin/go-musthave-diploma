@@ -6,6 +6,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 )
 
@@ -56,14 +57,14 @@ func TestWithdrawalsServiceGetUserBalanceSuccess(t *testing.T) {
 
 	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(&model.User{
 		Login:         userLogin,
-		CurrentPoints: 100,
+		CurrentPoints: decimal.NewFromInt(100),
 	}, nil)
-	withdrawalsDB.EXPECT().GetUserWithdrawalSum(gomock.Any(), userLogin).Return(float64(200), nil)
+	withdrawalsDB.EXPECT().GetUserWithdrawalSum(gomock.Any(), userLogin).Return(decimal.NewFromInt(200), nil)
 
 	res, err := service.GetUserBalance(t.Context(), userLogin)
 	require.NoError(t, err)
-	require.Equal(t, res.CurrentPoints, float64(100))
-	require.Equal(t, res.WithdrawnPoints, float64(200))
+	require.Equal(t, res.CurrentPoints, decimal.NewFromInt(100))
+	require.Equal(t, res.WithdrawnPoints, decimal.NewFromInt(200))
 }
 
 func TestWithdrawalsServiceWithdrawNoUser(t *testing.T) {
@@ -76,7 +77,7 @@ func TestWithdrawalsServiceWithdrawNoUser(t *testing.T) {
 
 	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(nil, model.ErrDBNotFound)
 
-	err := service.Withdraw(t.Context(), userLogin, "order_number", float64(100))
+	err := service.Withdraw(t.Context(), userLogin, "order_number", decimal.NewFromInt(100))
 	require.Error(t, err)
 }
 
@@ -90,10 +91,10 @@ func TestWithdrawalsServiceWithdrawInsufficientBalance(t *testing.T) {
 
 	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(&model.User{
 		Login:         userLogin,
-		CurrentPoints: 100,
+		CurrentPoints: decimal.NewFromInt(100),
 	}, nil)
 
-	err := service.Withdraw(t.Context(), userLogin, "order_number", float64(100500))
+	err := service.Withdraw(t.Context(), userLogin, "order_number", decimal.NewFromInt(100500))
 	require.Equal(t, model.ErrInsufficientBalance, err)
 }
 
@@ -108,10 +109,10 @@ func TestWithdrawalsServiceWithdrawSuccess(t *testing.T) {
 
 	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(&model.User{
 		Login:         userLogin,
-		CurrentPoints: 100500,
+		CurrentPoints: decimal.NewFromInt(100500),
 	}, nil)
-	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, float64(100))
+	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, decimal.NewFromInt(100))
 
-	err := service.Withdraw(t.Context(), userLogin, orderNumber, float64(100))
+	err := service.Withdraw(t.Context(), userLogin, orderNumber, decimal.NewFromInt(100))
 	require.NoError(t, err)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
+	"github.com/shopspring/decimal"
 )
 
 type UsersDBProvider interface {
@@ -16,11 +17,11 @@ type OrdersDBProvider interface {
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
 	GetUnprocessedOrders(ctx context.Context) (*[]model.Order, error)
 	GetOrder(ctx context.Context, orderNumber string) (*model.Order, error)
-	UpdateOrder(ctx context.Context, orderNumber string, login string, status string, accrual float64) error
+	UpdateOrder(ctx context.Context, orderNumber string, login string, status string, accrual decimal.Decimal) error
 }
 
 type WithdrawalsDBProvider interface {
-	Create(ctx context.Context, login string, orderNumber string, sum float64) error
+	Create(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error
 	GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error)
-	GetUserWithdrawalSum(ctx context.Context, login string) (float64, error)
+	GetUserWithdrawalSum(ctx context.Context, login string) (decimal.Decimal, error)
 }

@@ -10,6 +10,7 @@ import (
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/m-drobynin/go-musthave-diploma/internal/model"
+	decimal "github.com/shopspring/decimal"
 )
 
 // MockUsersDBProvider is a mock of UsersDBProvider interface.
@@ -149,7 +150,7 @@ func (mr *MockOrdersDBProviderMockRecorder) GetUserOrders(arg0, arg1 interface{}
 }
 
 // UpdateOrder mocks base method.
-func (m *MockOrdersDBProvider) UpdateOrder(arg0 context.Context, arg1, arg2, arg3 string, arg4 float64) error {
+func (m *MockOrdersDBProvider) UpdateOrder(arg0 context.Context, arg1, arg2, arg3 string, arg4 decimal.Decimal) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateOrder", arg0, arg1, arg2, arg3, arg4)
 	ret0, _ := ret[0].(error)
@@ -186,7 +187,7 @@ func (m *MockWithdrawalsDBProvider) EXPECT() *MockWithdrawalsDBProviderMockRecor
 }
 
 // Create mocks base method.
-func (m *MockWithdrawalsDBProvider) Create(arg0 context.Context, arg1, arg2 string, arg3 float64) error {
+func (m *MockWithdrawalsDBProvider) Create(arg0 context.Context, arg1, arg2 string, arg3 decimal.Decimal) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(error)
@@ -200,10 +201,10 @@ func (mr *MockWithdrawalsDBProviderMockRecorder) Create(arg0, arg1, arg2, arg3 i
 }
 
 // GetUserWithdrawalSum mocks base method.
-func (m *MockWithdrawalsDBProvider) GetUserWithdrawalSum(arg0 context.Context, arg1 string) (float64, error) {
+func (m *MockWithdrawalsDBProvider) GetUserWithdrawalSum(arg0 context.Context, arg1 string) (decimal.Decimal, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetUserWithdrawalSum", arg0, arg1)
-	ret0, _ := ret[0].(float64)
+	ret0, _ := ret[0].(decimal.Decimal)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

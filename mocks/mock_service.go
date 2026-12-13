@@ -10,6 +10,7 @@ import (
 
 	gomock "github.com/golang/mock/gomock"
 	model "github.com/m-drobynin/go-musthave-diploma/internal/model"
+	decimal "github.com/shopspring/decimal"
 )
 
 // MockUsersService is a mock of UsersService interface.
@@ -201,7 +202,7 @@ func (mr *MockWithdrawalsServiceMockRecorder) GetUserWithdrawals(arg0, arg1 inte
 }
 
 // Withdraw mocks base method.
-func (m *MockWithdrawalsService) Withdraw(arg0 context.Context, arg1, arg2 string, arg3 float64) error {
+func (m *MockWithdrawalsService) Withdraw(arg0 context.Context, arg1, arg2 string, arg3 decimal.Decimal) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Withdraw", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(error)
