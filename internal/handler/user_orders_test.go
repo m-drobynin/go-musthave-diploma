@@ -70,5 +70,5 @@ func TestUserOrdersSuccess(t *testing.T) {
 	err := json.Unmarshal(w.Body.Bytes(), &orders)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, w.Result().StatusCode)
-	require.Equal(t, mockOrders, orders)
+	require.Equal(t, mockOrders[0].Number, orders[0].Number)
 }

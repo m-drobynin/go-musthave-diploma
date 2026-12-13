@@ -54,7 +54,7 @@ func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber
 	}
 
 	if rowsNumber == 0 {
-		return model.ErrNotUpdated
+		return model.ErrInsufficientBalance
 	}
 
 	return tx.Commit()
@@ -101,11 +101,11 @@ func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login strin
 		return 0, err
 	}
 
-	res, err := sum.Value()
+	_, err = sum.Value()
 
 	if err != nil {
 		return 0, err
 	}
 
-	return res.(float64), nil
+	return sum.Float64, nil
 }

@@ -52,7 +52,7 @@ func run() error {
 	withdrawalsDB := storage.NewWithdrawalsDB(db)
 
 	usersService := service.NewUsersServiceImpl(usersDB, config.JWTSecret)
-	ordersService := service.NewOrdersServiceImpl(ordersDB, usersDB, config.AccrualSystemAddress)
+	ordersService := service.NewOrdersServiceImpl(ordersDB, config.AccrualSystemAddress)
 	withdrawalsService := service.NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
 
 	go ordersService.RunProcessOrdersWorker(context.Background())

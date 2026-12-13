@@ -52,7 +52,6 @@ func BuildUserWithdrawalsHandler(withdrawalsService service.WithdrawalsService) 
 
 		if len(*withdrawals) == 0 {
 			w.WriteHeader(http.StatusNoContent)
-			w.Write([]byte(http.StatusText(http.StatusNoContent)))
 			return
 		}
 

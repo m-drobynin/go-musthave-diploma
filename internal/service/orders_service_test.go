@@ -1,12 +1,10 @@
 package service
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/golang/mock/gomock"
@@ -21,24 +19,86 @@ const processingOrderNumber = "order_number_processing"
 const processedOrderNumber = "order_number_processed"
 const userLogin = "user_login"
 
-func TestOrdersService(t *testing.T) {
+func TestOrdersServiceRegisterAlreadyRegisteredByOtherUser(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
+	ordersService := NewOrdersServiceImpl(ordersDB, "")
+
+	ordersDB.EXPECT().Create(gomock.Any(), userLogin, newOrderNumber).Return(nil, model.ErrOrderAlreadyRegistered)
+	ordersDB.EXPECT().GetOrder(gomock.Any(), newOrderNumber).Return(&model.Order{
+		Login: "other_user",
+	}, nil)
+
+	err := ordersService.Register(t.Context(), userLogin, newOrderNumber)
+	require.Equal(t, model.ErrOrderAlreadyRegisteredByOtherUser, err)
+}
+
+func TestOrdersServiceRegisterAlreadyRegistered(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
+	ordersService := NewOrdersServiceImpl(ordersDB, "")
+
+	ordersDB.EXPECT().Create(gomock.Any(), userLogin, newOrderNumber).Return(nil, model.ErrOrderAlreadyRegistered)
+	ordersDB.EXPECT().GetOrder(gomock.Any(), newOrderNumber).Return(&model.Order{
+		Login: userLogin,
+	}, nil)
+
+	err := ordersService.Register(t.Context(), userLogin, newOrderNumber)
+	require.Equal(t, model.ErrOrderAlreadyRegistered, err)
+}
+
+func TestOrdersServiceRegisterSuccess(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
+	ordersService := NewOrdersServiceImpl(ordersDB, "")
+
+	ordersDB.EXPECT().Create(gomock.Any(), userLogin, newOrderNumber).Return(&model.Order{
+		Number: newOrderNumber,
+	}, nil)
+
+	err := ordersService.Register(t.Context(), userLogin, newOrderNumber)
+	require.NoError(t, err)
+}
+
+func TestOrdersServiceProcessPendingOrders(t *testing.T) {
 	accrualMockResponses := map[string]AccrualResponse{
 		newOrderNumber: {
 			OrderNumber: newOrderNumber,
-			Status:      model.OrderStatusNew,
+			Status:      model.AccrualStatusRegistered,
 		},
 		invaildOrderNumber: {
 			OrderNumber: invaildOrderNumber,
-			Status:      model.OrderStatusInvalid,
+			Status:      model.AccrualStatusInvalid,
 		},
 		processingOrderNumber: {
 			OrderNumber: processingOrderNumber,
-			Status:      model.OrderStatusProcessing,
+			Status:      model.AccrualStatusProcessing,
 		},
 		processedOrderNumber: {
 			OrderNumber: processedOrderNumber,
-			Status:      model.OrderStatusProcessed,
+			Status:      model.AccrualStatusProcessed,
 			Accrual:     100,
+		},
+	}
+	ordersMock := []model.Order{
+		{
+			Number: newOrderNumber,
+			Login:  userLogin,
+		},
+		{
+			Number: invaildOrderNumber,
+			Login:  userLogin,
+		},
+		{
+			Number: processingOrderNumber,
+			Login:  userLogin,
+		},
+		{
+			Number: processedOrderNumber,
+			Login:  userLogin,
 		},
 	}
 
@@ -60,85 +120,15 @@ func TestOrdersService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
-	usersDB := mocks.NewMockUsersDBProvider(ctrl)
-	ordersService := NewOrdersServiceImpl(ordersDB, usersDB, accrualServer.URL)
+	ordersService := NewOrdersServiceImpl(ordersDB, accrualServer.URL)
 
-	ctx, cancelCtx := context.WithCancel(t.Context())
+	ordersDB.EXPECT().GetUnprocessedOrders(gomock.Any()).Return(&ordersMock, nil)
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, userLogin, model.AccrualStatusRegistered, gomock.Any())
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), invaildOrderNumber, userLogin, model.OrderStatusInvalid, gomock.Any())
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, userLogin, model.OrderStatusProcessing, gomock.Any())
+	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processedOrderNumber, userLogin, model.OrderStatusProcessed, gomock.Any())
 
-	go ordersService.RunProcessOrdersWorker(ctx)
-
-	ordersDB.EXPECT().Create(gomock.Any(), userLogin, newOrderNumber).Return(&model.Order{
-		Login:  userLogin,
-		Number: newOrderNumber,
-	}, nil)
-	ordersDB.EXPECT().Create(gomock.Any(), userLogin, invaildOrderNumber).Return(&model.Order{
-		Login:  userLogin,
-		Number: invaildOrderNumber,
-	}, nil)
-
-	onUpdate := make(chan struct{})
-	timeout := time.After(2 * time.Second)
-
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusNew, gomock.Any()).Do(
-		func(context.Context, string, string, float64) {
-			onUpdate <- struct{}{}
-		})
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), invaildOrderNumber, model.OrderStatusInvalid, gomock.Any())
-
-	// scheduling the first batch
-	ordersService.Register(t.Context(), userLogin, newOrderNumber)
-	ordersService.Register(t.Context(), userLogin, invaildOrderNumber)
-
-	usersDB.EXPECT().AddPoints(gomock.Any(), userLogin, float64(100)).MinTimes(3)
-
-	select {
-	case <-onUpdate:
-		accrualMockResponses[newOrderNumber] = AccrualResponse{
-			OrderNumber: newOrderNumber,
-			Status:      model.OrderStatusProcessed,
-			Accrual:     100,
-		}
-
-		// fisrt unprocessed order must be rescheduled
-		ordersDB.EXPECT().UpdateOrder(gomock.Any(), newOrderNumber, model.OrderStatusProcessed, gomock.Any())
-	case <-timeout:
-		require.Fail(t, "timed out")
-	}
-
-	ordersDB.EXPECT().Create(gomock.Any(), userLogin, processingOrderNumber).Return(&model.Order{
-		Login:  userLogin,
-		Number: processingOrderNumber,
-	}, nil)
-	ordersDB.EXPECT().Create(gomock.Any(), userLogin, processedOrderNumber).Return(&model.Order{
-		Login:  userLogin,
-		Number: processedOrderNumber,
-	}, nil)
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, model.OrderStatusProcessing, gomock.Any()).Do(
-		func(context.Context, string, string, float64) {
-			onUpdate <- struct{}{}
-		})
-	ordersDB.EXPECT().UpdateOrder(gomock.Any(), processedOrderNumber, model.OrderStatusProcessed, gomock.Any())
-
-	// scheduling the second batch
-	ordersService.Register(t.Context(), userLogin, processingOrderNumber)
-	ordersService.Register(t.Context(), userLogin, processedOrderNumber)
-
-	select {
-	case <-onUpdate:
-		accrualMockResponses[processingOrderNumber] = AccrualResponse{
-			OrderNumber: processingOrderNumber,
-			Status:      model.OrderStatusProcessed,
-			Accrual:     100,
-		}
-
-		// second unprocessed order must be rescheduled
-		ordersDB.EXPECT().UpdateOrder(gomock.Any(), processingOrderNumber, model.OrderStatusProcessed, gomock.Any())
-	case <-timeout:
-		require.Fail(t, "timed out")
-	}
-
-	time.Sleep(200 * time.Millisecond)
-	cancelCtx()
+	ordersService.ProcessPendingOrders(t.Context())
 }
 
 func TestGetGetUserOrders(t *testing.T) {
@@ -146,8 +136,7 @@ func TestGetGetUserOrders(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
-	usersDB := mocks.NewMockUsersDBProvider(ctrl)
-	ordersService := NewOrdersServiceImpl(ordersDB, usersDB, "")
+	ordersService := NewOrdersServiceImpl(ordersDB, "")
 
 	ordersMock := []model.Order{
 		{

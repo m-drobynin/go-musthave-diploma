@@ -68,7 +68,6 @@ func BuildUserOrdersHandler(ordersService service.OrdersService) func(w http.Res
 
 		if len(*orders) == 0 {
 			w.WriteHeader(http.StatusNoContent)
-			w.Write([]byte(http.StatusText(http.StatusNoContent)))
 			return
 		}
 

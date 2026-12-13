@@ -35,20 +35,6 @@ func (m *MockUsersDBProvider) EXPECT() *MockUsersDBProviderMockRecorder {
 	return m.recorder
 }
 
-// AddPoints mocks base method.
-func (m *MockUsersDBProvider) AddPoints(arg0 context.Context, arg1 string, arg2 float64) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddPoints", arg0, arg1, arg2)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// AddPoints indicates an expected call of AddPoints.
-func (mr *MockUsersDBProviderMockRecorder) AddPoints(arg0, arg1, arg2 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddPoints", reflect.TypeOf((*MockUsersDBProvider)(nil).AddPoints), arg0, arg1, arg2)
-}
-
 // Create mocks base method.
 func (m *MockUsersDBProvider) Create(arg0 context.Context, arg1, arg2 string) (*model.User, error) {
 	m.ctrl.T.Helper()
@@ -132,6 +118,21 @@ func (mr *MockOrdersDBProviderMockRecorder) GetOrder(arg0, arg1 interface{}) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrder", reflect.TypeOf((*MockOrdersDBProvider)(nil).GetOrder), arg0, arg1)
 }
 
+// GetUnprocessedOrders mocks base method.
+func (m *MockOrdersDBProvider) GetUnprocessedOrders(arg0 context.Context) (*[]model.Order, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUnprocessedOrders", arg0)
+	ret0, _ := ret[0].(*[]model.Order)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUnprocessedOrders indicates an expected call of GetUnprocessedOrders.
+func (mr *MockOrdersDBProviderMockRecorder) GetUnprocessedOrders(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUnprocessedOrders", reflect.TypeOf((*MockOrdersDBProvider)(nil).GetUnprocessedOrders), arg0)
+}
+
 // GetUserOrders mocks base method.
 func (m *MockOrdersDBProvider) GetUserOrders(arg0 context.Context, arg1 string) (*[]model.Order, error) {
 	m.ctrl.T.Helper()
@@ -148,17 +149,17 @@ func (mr *MockOrdersDBProviderMockRecorder) GetUserOrders(arg0, arg1 interface{}
 }
 
 // UpdateOrder mocks base method.
-func (m *MockOrdersDBProvider) UpdateOrder(arg0 context.Context, arg1, arg2 string, arg3 float64) error {
+func (m *MockOrdersDBProvider) UpdateOrder(arg0 context.Context, arg1, arg2, arg3 string, arg4 float64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateOrder", arg0, arg1, arg2, arg3)
+	ret := m.ctrl.Call(m, "UpdateOrder", arg0, arg1, arg2, arg3, arg4)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpdateOrder indicates an expected call of UpdateOrder.
-func (mr *MockOrdersDBProviderMockRecorder) UpdateOrder(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+func (mr *MockOrdersDBProviderMockRecorder) UpdateOrder(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrder", reflect.TypeOf((*MockOrdersDBProvider)(nil).UpdateOrder), arg0, arg1, arg2, arg3)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateOrder", reflect.TypeOf((*MockOrdersDBProvider)(nil).UpdateOrder), arg0, arg1, arg2, arg3, arg4)
 }
 
 // MockWithdrawalsDBProvider is a mock of WithdrawalsDBProvider interface.

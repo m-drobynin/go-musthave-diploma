@@ -14,6 +14,7 @@ type UsersDBProvider interface {
 type OrdersDBProvider interface {
 	Create(ctx context.Context, login string, orderNumber string) (*model.Order, error)
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
+	GetUnprocessedOrders(ctx context.Context) (*[]model.Order, error)
 	GetOrder(ctx context.Context, orderNumber string) (*model.Order, error)
 	UpdateOrder(ctx context.Context, orderNumber string, login string, status string, accrual float64) error
 }

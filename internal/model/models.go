@@ -41,15 +41,15 @@ const (
 
 type Order struct {
 	Number     string    `json:"number"`
-	Login      string    `json:"login"`
+	Login      string    `json:"-"`
 	Status     string    `json:"status"`
-	Accrual    float64   `json:"accrual"`
+	Accrual    float64   `json:"accrual,omitempty"`
 	UploadedAt time.Time `json:"uploaded_at"`
 }
 
 type Withdrawal struct {
 	OrderNumber string    `json:"order"`
-	Login       string    `json:"login"`
+	Login       string    `json:"-"`
 	Sum         float64   `json:"sum"`
 	ProcessedAt time.Time `json:"processed_at"`
 }

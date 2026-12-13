@@ -6,13 +6,16 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 )
 
 const orderFields = `number, login, status, accrual, uploaded_at`
 const insertOrderSQL = `INSERT INTO orders (` + orderFields + `) VALUES ($1, $2, $3, $4, $5)`
 const getUserOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE login=$1 ORDER BY uploaded_at DESC`
-const updateOrderSQL = `UPDATE orders SET status=$2, accrual=$3 WHERE number=$1`
+const getUnprocessedOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE status='NEW' OR status='PROCESSING'`
+const updateOrderSQL = `UPDATE orders SET status=$2, accrual=$3 WHERE number=$1 AND (status='NEW' OR status='PROCESSING')`
 const getOrderSQL = `SELECT ` + orderFields + ` FROM orders WHERE number=$1`
 const addPointsSQL = `UPDATE users SET current_points=current_points+$2 WHERE login=$1`
 
@@ -40,14 +43,28 @@ func (psDb *OrdersDB) Create(ctx context.Context, login string, orderNumber stri
 	_, err := psDb.db.ExecContext(ctx, insertOrderSQL, orderNumber, login, order.Status, order.Accrual, order.UploadedAt.UTC())
 
 	if err != nil {
-		return nil, model.ErrOrderAlreadyRegistered
+		var pgErr *pgconn.PgError
+
+		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+			return nil, model.ErrOrderAlreadyRegistered
+		}
+
+		return nil, err
 	}
 
 	return order, nil
 }
 
 func (psDb *OrdersDB) GetUserOrders(ctx context.Context, login string) (*[]model.Order, error) {
-	rows, err := psDb.db.QueryContext(ctx, getUserOrdersSQL, login)
+	return psDb.getOrders(ctx, getUserOrdersSQL, login)
+}
+
+func (psDb *OrdersDB) GetUnprocessedOrders(ctx context.Context) (*[]model.Order, error) {
+	return psDb.getOrders(ctx, getUnprocessedOrdersSQL)
+}
+
+func (psDb *OrdersDB) getOrders(ctx context.Context, sqlStr string, args ...any) (*[]model.Order, error) {
+	rows, err := psDb.db.QueryContext(ctx, sqlStr, args...)
 
 	if err != nil {
 		return nil, err
@@ -110,10 +127,20 @@ func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, login
 		orderStatus = model.OrderStatusProcessing
 	}
 
-	_, err = tx.ExecContext(ctx, updateOrderSQL, orderNumber, orderStatus, accrual)
+	res, err := tx.ExecContext(ctx, updateOrderSQL, orderNumber, orderStatus, accrual)
 
 	if err != nil {
 		return err
+	}
+
+	rows, err := res.RowsAffected()
+
+	if err != nil {
+		return err
+	}
+
+	if rows == 0 {
+		return model.ErrNotUpdated
 	}
 
 	if accrualStatus == model.AccrualStatusProcessed && accrual > 0 {

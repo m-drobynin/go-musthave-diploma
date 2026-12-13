@@ -19,3 +19,5 @@ var ErrOrderAlreadyRegisteredByOtherUser = errors.New("order already registered 
 
 var ErrInsufficientBalance = errors.New("insufficient balance")
 var ErrIncorrectSum = errors.New("incorrect sum")
+
+var ErrTooManyRequests = errors.New("too many requests")

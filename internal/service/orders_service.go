@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
@@ -18,18 +18,9 @@ type OrdersService interface {
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
 }
 
-type OrderJob struct {
-	Login       string
-	OrderNumber string
-}
-
 type OrdersServiceImpl struct {
-	mu               sync.Mutex
-	ordersDB         storage.OrdersDBProvider
-	usersDB          storage.UsersDBProvider
-	accrualAddress   string
-	currentOrders    []OrderJob
-	processingOrders chan []OrderJob
+	ordersDB       storage.OrdersDBProvider
+	accrualAddress string
 }
 
 type AccrualResponse struct {
@@ -38,40 +29,35 @@ type AccrualResponse struct {
 	Accrual     float64 `json:"accrual"`
 }
 
-func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, usersDB storage.UsersDBProvider, accrualAddress string) *OrdersServiceImpl {
+func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, accrualAddress string) *OrdersServiceImpl {
 	service := &OrdersServiceImpl{
-		ordersDB:         ordersDB,
-		usersDB:          usersDB,
-		accrualAddress:   accrualAddress,
-		currentOrders:    []OrderJob{},
-		processingOrders: make(chan []OrderJob, 100),
+		ordersDB:       ordersDB,
+		accrualAddress: accrualAddress,
 	}
 
 	return service
 }
 
 func (service *OrdersServiceImpl) Register(ctx context.Context, login string, orderNumber string) error {
-	existingOrder, err := service.ordersDB.GetOrder(ctx, orderNumber)
-
-	if err != nil && errors.Is(err, model.ErrDBNotFound) {
-		return err
-	}
-
-	if existingOrder != nil {
-		if existingOrder.Login == login {
-			return model.ErrOrderAlreadyRegistered
-		} else {
-			return model.ErrOrderAlreadyRegisteredByOtherUser
-		}
-	}
-
-	order, err := service.ordersDB.Create(ctx, login, orderNumber)
+	_, err := service.ordersDB.Create(ctx, login, orderNumber)
 
 	if err != nil {
+		if errors.Is(err, model.ErrOrderAlreadyRegistered) {
+			existingOrder, err := service.ordersDB.GetOrder(ctx, orderNumber)
+
+			if err != nil {
+				return err
+			}
+
+			if existingOrder.Login == login {
+				return model.ErrOrderAlreadyRegistered
+			} else {
+				return model.ErrOrderAlreadyRegisteredByOtherUser
+			}
+		}
+
 		return err
 	}
-
-	service.addCurrentOrder(order.Login, order.Number)
 
 	return nil
 }
@@ -81,85 +67,93 @@ func (service *OrdersServiceImpl) GetUserOrders(ctx context.Context, login strin
 }
 
 func (service *OrdersServiceImpl) RunProcessOrdersWorker(ctx context.Context) {
-	go service.startOrdersWorker(ctx)
-	go service.startScheduler(ctx)
-}
+	timer := time.NewTimer(time.Second)
+	defer timer.Stop()
 
-func (service *OrdersServiceImpl) startScheduler(ctx context.Context) {
-	ticker := time.NewTicker(100 * time.Millisecond)
-	defer ticker.Stop()
+	select {
+	case <-ctx.Done():
+		timer.Stop()
+	case <-timer.C:
+		nextInterval := time.Second
+		err := service.ProcessPendingOrders(ctx)
 
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			service.mu.Lock()
+		if err != nil {
+			log.Printf("error while processing orders batch: %v", err)
 
-			batch := service.currentOrders
-			service.processingOrders <- batch
-			service.currentOrders = []OrderJob{}
-
-			service.mu.Unlock()
+			if errors.Is(err, model.ErrTooManyRequests) {
+				nextInterval = time.Minute
+			}
 		}
+
+		timer.Reset(nextInterval)
+		service.RunProcessOrdersWorker(ctx)
 	}
 }
 
-func (service *OrdersServiceImpl) startOrdersWorker(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case orderJobs, ok := <-service.processingOrders:
-			if !ok {
-				return
-			}
-
-			for _, order := range orderJobs {
-				accRes, err := service.processOrder(ctx, order)
-
-				if err != nil || (accRes != nil && accRes.Status == model.OrderStatusNew || accRes.Status == model.OrderStatusProcessing) {
-					service.addCurrentOrder(order.Login, order.OrderNumber)
-				}
-			}
-		}
-	}
-}
-
-func (service *OrdersServiceImpl) addCurrentOrder(login string, number string) {
-	service.mu.Lock()
-	service.currentOrders = append(service.currentOrders, OrderJob{
-		Login:       login,
-		OrderNumber: number,
-	})
-	service.mu.Unlock()
-}
-
-func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) (*AccrualResponse, error) {
-	resp, err := http.Get(service.accrualAddress + `/api/orders/` + order.OrderNumber)
+func (service *OrdersServiceImpl) ProcessPendingOrders(ctx context.Context) error {
+	unprocessedOrders, err := service.ordersDB.GetUnprocessedOrders(ctx)
 
 	if err != nil {
-		return nil, err
+		return err
+	}
+
+	for _, order := range *unprocessedOrders {
+		err = service.processOrder(ctx, order)
+
+		if err != nil {
+			log.Printf("error while processing order %v: %v", order.Number, err)
+
+			if errors.Is(err, model.ErrTooManyRequests) {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func (service *OrdersServiceImpl) processOrder(ctx context.Context, order model.Order) error {
+	req, err := http.NewRequestWithContext(ctx, "GET", service.accrualAddress+`/api/orders/`+order.Number, nil)
+
+	if err != nil {
+		return err
+	}
+
+	client := &http.Client{
+		Timeout: 2 * time.Second,
+	}
+	resp, err := client.Do(req)
+
+	if err != nil {
+		return err
+	}
+
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return model.ErrTooManyRequests
+	}
+
+	if resp.StatusCode == http.StatusNoContent {
+		return nil
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	defer resp.Body.Close()
 
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	var response AccrualResponse
 
 	if err = json.Unmarshal(body, &response); err != nil {
-		return nil, err
+		return err
 	}
 
-	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, order.Login, response.Accrual)
+	err = service.ordersDB.UpdateOrder(ctx, order.Number, order.Login, response.Status, response.Accrual)
 
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return &response, nil
+	return nil
 }

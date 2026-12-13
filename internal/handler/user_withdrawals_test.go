@@ -70,5 +70,5 @@ func TestUserWithdrawalsSuccess(t *testing.T) {
 	err := json.Unmarshal(w.Body.Bytes(), &withdrawals)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, w.Result().StatusCode)
-	require.Equal(t, mockWithdrawals, withdrawals)
+	require.Equal(t, mockWithdrawals[0].OrderNumber, withdrawals[0].OrderNumber)
 }
