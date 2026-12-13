@@ -14,6 +14,7 @@ import (
 	"github.com/m-drobynin/go-musthave-diploma/internal/repository"
 	"github.com/m-drobynin/go-musthave-diploma/internal/service"
 	"github.com/m-drobynin/go-musthave-diploma/internal/storage"
+	"github.com/shopspring/decimal"
 )
 
 var ErrJWTSecretEmpty = errors.New("no jwt secret token provided")
@@ -25,6 +26,8 @@ func main() {
 }
 
 func run() error {
+	decimal.MarshalJSONWithoutQuotes = true
+
 	config, err := config.GetAppConfig()
 
 	if err != nil {

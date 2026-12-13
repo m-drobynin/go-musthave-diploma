@@ -21,3 +21,4 @@ var ErrInsufficientBalance = errors.New("insufficient balance")
 var ErrIncorrectSum = errors.New("incorrect sum")
 
 var ErrTooManyRequests = errors.New("too many requests")
+var ErrUnexpectedError = errors.New("unexpected error")

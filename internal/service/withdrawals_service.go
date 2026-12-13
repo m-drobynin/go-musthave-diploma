@@ -54,7 +54,7 @@ func (service *WithdrawalsServiceImpl) GetUserBalance(ctx context.Context, login
 }
 
 func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error {
-	if sum.LessThan(decimal.Zero) {
+	if sum.LessThanOrEqual(decimal.Zero) {
 		return model.ErrIncorrectSum
 	}
 

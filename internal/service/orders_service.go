@@ -22,6 +22,7 @@ type OrdersService interface {
 type OrdersServiceImpl struct {
 	ordersDB       storage.OrdersDBProvider
 	accrualAddress string
+	client         http.Client
 }
 
 type AccrualResponse struct {
@@ -34,6 +35,9 @@ func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, accrualAddress stri
 	service := &OrdersServiceImpl{
 		ordersDB:       ordersDB,
 		accrualAddress: accrualAddress,
+		client: http.Client{
+			Timeout: 2 * time.Second,
+		},
 	}
 
 	return service
@@ -71,23 +75,24 @@ func (service *OrdersServiceImpl) RunProcessOrdersWorker(ctx context.Context) {
 	timer := time.NewTimer(time.Second)
 	defer timer.Stop()
 
-	select {
-	case <-ctx.Done():
-		timer.Stop()
-	case <-timer.C:
-		nextInterval := time.Second
-		err := service.ProcessPendingOrders(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			nextInterval := time.Second
+			err := service.ProcessPendingOrders(ctx)
 
-		if err != nil {
-			log.Printf("error while processing orders batch: %v", err)
+			if err != nil {
+				log.Printf("error while processing orders batch: %v", err)
 
-			if errors.Is(err, model.ErrTooManyRequests) {
-				nextInterval = time.Minute
+				if errors.Is(err, model.ErrTooManyRequests) {
+					nextInterval = time.Minute
+				}
 			}
-		}
 
-		timer.Reset(nextInterval)
-		service.RunProcessOrdersWorker(ctx)
+			timer.Reset(nextInterval)
+		}
 	}
 }
 
@@ -120,41 +125,40 @@ func (service *OrdersServiceImpl) processOrder(ctx context.Context, order model.
 		return err
 	}
 
-	client := &http.Client{
-		Timeout: 2 * time.Second,
-	}
-	resp, err := client.Do(req)
+	resp, err := service.client.Do(req)
 
 	if err != nil {
 		return err
 	}
 
-	if resp.StatusCode == http.StatusTooManyRequests {
-		return model.ErrTooManyRequests
-	}
-
-	if resp.StatusCode == http.StatusNoContent {
-		return nil
-	}
-
-	body, err := io.ReadAll(resp.Body)
 	defer resp.Body.Close()
 
-	if err != nil {
-		return err
+	switch resp.StatusCode {
+	case http.StatusTooManyRequests:
+		return model.ErrTooManyRequests
+	case http.StatusNoContent:
+		return nil
+	case http.StatusOK:
+		body, err := io.ReadAll(resp.Body)
+
+		if err != nil {
+			return err
+		}
+
+		var response AccrualResponse
+
+		if err = json.Unmarshal(body, &response); err != nil {
+			return err
+		}
+
+		err = service.ordersDB.UpdateOrder(ctx, order.Number, order.Login, response.Status, response.Accrual)
+
+		if err != nil {
+			return err
+		}
+
+		return nil
+	default:
+		return model.ErrUnexpectedError
 	}
-
-	var response AccrualResponse
-
-	if err = json.Unmarshal(body, &response); err != nil {
-		return err
-	}
-
-	err = service.ordersDB.UpdateOrder(ctx, order.Number, order.Login, response.Status, response.Accrual)
-
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

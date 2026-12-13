@@ -44,7 +44,7 @@ type Order struct {
 	Number     string          `json:"number"`
 	Login      string          `json:"-"`
 	Status     string          `json:"status"`
-	Accrual    decimal.Decimal `json:"accrual,omitempty"`
+	Accrual    decimal.Decimal `json:"accrual,omitzero"`
 	UploadedAt time.Time       `json:"uploaded_at"`
 }
 
