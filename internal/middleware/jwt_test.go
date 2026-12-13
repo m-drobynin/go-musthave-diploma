@@ -34,9 +34,11 @@ func TestJwtAuthorizationMiddlewareNoCookie(t *testing.T) {
 	ts := httptest.NewServer(r)
 	defer ts.Close()
 
-	_, err := http.Get(ts.URL)
+	resp, err := http.Get(ts.URL)
+
 	require.NoError(t, err, "error making HTTP request")
 	require.Equal(t, nil, ctxRes)
+	resp.Body.Close()
 }
 
 func TestJwtAuthorizationMiddlewareInvalidCookie(t *testing.T) {
@@ -77,6 +79,7 @@ func TestJwtAuthorizationMiddlewareInvalidCookie(t *testing.T) {
 	require.NoError(t, err, "error making HTTP request")
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode())
 	require.Equal(t, nil, ctxRes)
+	resp.Body.Close()
 }
 
 func TestJwtAuthorizationMiddlewareSuccess(t *testing.T) {
@@ -116,7 +119,8 @@ func TestJwtAuthorizationMiddlewareSuccess(t *testing.T) {
 		Login: userLogin,
 	}, nil)
 
-	_, err := req.Send()
+	resp, err := req.Send()
 	require.NoError(t, err, "error making HTTP request")
 	require.Equal(t, userLogin, ctxRes)
+	resp.Body.Close()
 }
