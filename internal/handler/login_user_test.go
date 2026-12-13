@@ -1,14 +1,20 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/mocks"
 	"github.com/stretchr/testify/require"
 )
+
+const userLogin = "user_login"
+const jwtToken = "jwt_token"
 
 func TestLoginUserBadRequest(t *testing.T) {
 	ctrl := gomock.NewController(t)
@@ -22,26 +28,59 @@ func TestLoginUserBadRequest(t *testing.T) {
 	handler(w, r)
 
 	require.Equal(t, http.StatusBadRequest, w.Result().StatusCode)
-
-	// reqJSONBytes, _ := json.Marshal(codes)
-	// reader := bytes.NewReader(reqJSONBytes)
-
-	// ctx := context.WithValue(t.Context(), model.UserIDKey, userID)
-	// r := httptest.NewRequestWithContext(ctx, http.MethodDelete, config.GetBaseURL(), reader)
-	// r.Header.Add("Content-Type", jsonContentType)
-	// w := httptest.NewRecorder()
-
-	// service.EXPECT().DeleteBatch(gomock.Any(), codes, userID).Return(nil)
-
-	// handler(w, r)
-
-	// assert.Equal(t, http.StatusAccepted, w.Code, "Код ответа не совпадает с ожидаемым")
 }
 
 func TestLoginUserUnauthorized(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	usersService := mocks.NewMockUsersService(ctrl)
+	handler := BuildLoginUserHandler(usersService)
 
+	request := LoginRequest{
+		Login:    "login",
+		Password: "password",
+	}
+	reqJSONBytes, _ := json.Marshal(request)
+	reader := bytes.NewReader(reqJSONBytes)
+
+	r := httptest.NewRequest(http.MethodPost, "/", reader)
+	r.Header.Add("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	usersService.EXPECT().Login(gomock.Any(), request.Login, request.Password).Return(nil, model.ErrInvalidLogin)
+
+	handler(w, r)
+
+	require.Equal(t, http.StatusUnauthorized, w.Result().StatusCode)
 }
 
 func TestLoginUserSuccess(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	usersService := mocks.NewMockUsersService(ctrl)
+	handler := BuildLoginUserHandler(usersService)
 
+	request := LoginRequest{
+		Login:    "login",
+		Password: "password",
+	}
+	reqJSONBytes, err := json.Marshal(request)
+	require.NoError(t, err)
+	reader := bytes.NewReader(reqJSONBytes)
+
+	r := httptest.NewRequest(http.MethodPost, "/", reader)
+	r.Header.Add("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	usersService.EXPECT().Login(gomock.Any(), request.Login, request.Password).Return(&model.LoginResult{
+		User: model.User{
+			Login: userLogin,
+		},
+		Token: jwtToken,
+	}, nil)
+
+	handler(w, r)
+
+	require.Contains(t, w.Header().Get("Set-Cookie"), jwtToken, "response cookie is unset")
+	require.Equal(t, http.StatusOK, w.Result().StatusCode)
 }

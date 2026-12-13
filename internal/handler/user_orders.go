@@ -51,7 +51,14 @@ import (
 
 func BuildUserOrdersHandler(ordersService service.OrdersService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		login := r.Context().Value(model.UserLoginKey).(string)
+		loginValue := r.Context().Value(model.UserLoginKey)
+
+		if loginValue == nil {
+			handleError(w, model.ErrInvalidLogin)
+			return
+		}
+
+		login := loginValue.(string)
 		orders, err := ordersService.GetUserOrders(r.Context(), login)
 
 		if err != nil {

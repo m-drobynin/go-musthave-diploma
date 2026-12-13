@@ -35,7 +35,14 @@ import (
 
 func BuildUserWithdrawalsHandler(withdrawalsService service.WithdrawalsService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		login := r.Context().Value(model.UserLoginKey).(string)
+		loginValue := r.Context().Value(model.UserLoginKey)
+
+		if loginValue == nil {
+			handleError(w, model.ErrInvalidLogin)
+			return
+		}
+
+		login := loginValue.(string)
 		withdrawals, err := withdrawalsService.GetUserWithdrawals(r.Context(), login)
 
 		if err != nil {

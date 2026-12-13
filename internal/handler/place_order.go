@@ -32,6 +32,15 @@ import (
 
 func BuildPlaceOrderHandler(ordersService service.OrdersService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
+		loginValue := r.Context().Value(model.UserLoginKey)
+
+		if loginValue == nil {
+			handleError(w, model.ErrInvalidLogin)
+			return
+		}
+
+		login := loginValue.(string)
+
 		if r.Header.Get("Content-Type") != "text/plain" {
 			handleError(w, ErrBadRequest)
 			return
@@ -58,7 +67,6 @@ func BuildPlaceOrderHandler(ordersService service.OrdersService) func(w http.Res
 			return
 		}
 
-		login := r.Context().Value(model.UserLoginKey).(string)
 		err = ordersService.Register(r.Context(), login, orderNumber)
 
 		if err != nil {

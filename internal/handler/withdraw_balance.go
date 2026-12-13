@@ -34,6 +34,15 @@ import (
 
 func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
+		loginValue := r.Context().Value(model.UserLoginKey)
+
+		if loginValue == nil {
+			handleError(w, model.ErrInvalidLogin)
+			return
+		}
+
+		login := loginValue.(string)
+
 		if r.Header.Get("Content-Type") != "application/json" {
 			handleError(w, ErrBadRequest)
 			return
@@ -65,7 +74,6 @@ func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) 
 			return
 		}
 
-		login := r.Context().Value(model.UserLoginKey).(string)
 		err = withdrawalsService.Withdraw(r.Context(), login, request.Order, request.Sum)
 
 		if err != nil {

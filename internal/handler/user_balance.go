@@ -31,7 +31,15 @@ import (
 
 func BuildUserBalanceHandler(withdrawalsService service.WithdrawalsService) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		login := r.Context().Value(model.UserLoginKey).(string)
+		loginValue := r.Context().Value(model.UserLoginKey)
+
+		if loginValue == nil {
+			handleError(w, model.ErrInvalidLogin)
+			return
+		}
+
+		login := loginValue.(string)
+
 		balance, err := withdrawalsService.GetUserBalance(r.Context(), login)
 
 		if err != nil {
