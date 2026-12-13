@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"sync"
@@ -50,6 +51,20 @@ func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, usersDB storage.Use
 }
 
 func (service *OrdersServiceImpl) Register(ctx context.Context, login string, orderNumber string) error {
+	existingOrder, err := service.ordersDB.GetOrder(ctx, orderNumber)
+
+	if err != nil && errors.Is(err, model.ErrDBNotFound) {
+		return err
+	}
+
+	if existingOrder != nil {
+		if existingOrder.Login == login {
+			return model.ErrOrderAlreadyRegistered
+		} else {
+			return model.ErrOrderAlreadyRegisteredByOtherUser
+		}
+	}
+
 	order, err := service.ordersDB.Create(ctx, login, orderNumber)
 
 	if err != nil {
@@ -128,6 +143,7 @@ func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJ
 	}
 
 	body, err := io.ReadAll(resp.Body)
+	defer resp.Body.Close()
 
 	if err != nil {
 		return nil, err
@@ -139,18 +155,10 @@ func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJ
 		return nil, err
 	}
 
-	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accrual)
+	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, order.Login, response.Accrual)
 
 	if err != nil {
 		return nil, err
-	}
-
-	if response.Status == model.OrderStatusProcessed && response.Accrual != 0 {
-		err = service.usersDB.AddPoints(ctx, order.Login, response.Accrual)
-
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	return &response, nil

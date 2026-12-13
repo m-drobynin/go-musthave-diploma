@@ -53,6 +53,10 @@ func (service *WithdrawalsServiceImpl) GetUserBalance(ctx context.Context, login
 }
 
 func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login string, orderNumber string, sum float64) error {
+	if sum <= 0 {
+		return model.ErrIncorrectSum
+	}
+
 	user, err := service.usersDB.GetByLogin(ctx, login)
 
 	if err != nil {

@@ -4,6 +4,7 @@ import "errors"
 
 var ErrDBNotFound = errors.New("not found")
 var ErrDBDeleted = errors.New("deleted")
+var ErrNotUpdated = errors.New("no updates")
 
 var ErrInvalidJWT = errors.New("invalid jwt")
 var ErrUnexpectedSigning = errors.New("unexpected signing")
@@ -17,3 +18,4 @@ var ErrOrderAlreadyRegistered = errors.New("order already registered")
 var ErrOrderAlreadyRegisteredByOtherUser = errors.New("order already registered by other user")
 
 var ErrInsufficientBalance = errors.New("insufficient balance")
+var ErrIncorrectSum = errors.New("incorrect sum")

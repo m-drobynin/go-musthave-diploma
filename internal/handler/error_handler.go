@@ -35,7 +35,8 @@ func handleError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if errors.Is(err, ErrBadRequest) || errors.Is(err, model.ErrIncorrectLogin) {
+	if errors.Is(err, ErrBadRequest) || errors.Is(err, model.ErrIncorrectLogin) ||
+		errors.Is(err, model.ErrIncorrectSum) || errors.Is(err, model.ErrNotUpdated) {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte(http.StatusText(http.StatusBadRequest)))
 		return

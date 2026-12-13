@@ -117,6 +117,21 @@ func (mr *MockOrdersDBProviderMockRecorder) Create(arg0, arg1, arg2 interface{})
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockOrdersDBProvider)(nil).Create), arg0, arg1, arg2)
 }
 
+// GetOrder mocks base method.
+func (m *MockOrdersDBProvider) GetOrder(arg0 context.Context, arg1 string) (*model.Order, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrder", arg0, arg1)
+	ret0, _ := ret[0].(*model.Order)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrder indicates an expected call of GetOrder.
+func (mr *MockOrdersDBProviderMockRecorder) GetOrder(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrder", reflect.TypeOf((*MockOrdersDBProvider)(nil).GetOrder), arg0, arg1)
+}
+
 // GetUserOrders mocks base method.
 func (m *MockOrdersDBProvider) GetUserOrders(arg0 context.Context, arg1 string) (*[]model.Order, error) {
 	m.ctrl.T.Helper()

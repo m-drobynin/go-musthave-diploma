@@ -12,8 +12,6 @@ CREATE TABLE orders (
     uploaded_at TIMESTAMPTZ NOT NULL
 );
 
-CREATE UNIQUE INDEX idx_unique_user_order ON orders (login, number);
-
 CREATE TABLE withdrawals (
     order_number VARCHAR(255) PRIMARY KEY,
     login VARCHAR(255) REFERENCES users(login),

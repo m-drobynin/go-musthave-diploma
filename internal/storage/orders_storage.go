@@ -6,15 +6,15 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jackc/pgerrcode"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 )
 
 const orderFields = `number, login, status, accrual, uploaded_at`
 const insertOrderSQL = `INSERT INTO orders (` + orderFields + `) VALUES ($1, $2, $3, $4, $5)`
-const getUserOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE login=$1`
+const getUserOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE login=$1 ORDER BY uploaded_at DESC`
 const updateOrderSQL = `UPDATE orders SET status=$2, accrual=$3 WHERE number=$1`
+const getOrderSQL = `SELECT ` + orderFields + ` FROM orders WHERE number=$1`
+const addPointsSQL = `UPDATE users SET current_points=current_points+$2 WHERE login=$1`
 
 type OrdersDB struct {
 	db *sql.DB
@@ -40,12 +40,6 @@ func (psDb *OrdersDB) Create(ctx context.Context, login string, orderNumber stri
 	_, err := psDb.db.ExecContext(ctx, insertOrderSQL, orderNumber, login, order.Status, order.Accrual, order.UploadedAt.UTC())
 
 	if err != nil {
-		var pgErr *pgconn.PgError
-
-		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation && pgErr.ConstraintName == "idx_unique_user_order" {
-			return nil, model.ErrOrderAlreadyRegisteredByOtherUser
-		}
-
 		return nil, model.ErrOrderAlreadyRegistered
 	}
 
@@ -83,7 +77,52 @@ func (psDb *OrdersDB) GetUserOrders(ctx context.Context, login string) (*[]model
 	return &result, nil
 }
 
-func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, status string, accrual float64) error {
-	_, err := psDb.db.ExecContext(ctx, updateOrderSQL, orderNumber, status, accrual)
-	return err
+func (psDb *OrdersDB) GetOrder(ctx context.Context, orderNumber string) (*model.Order, error) {
+	row := psDb.db.QueryRowContext(ctx, getOrderSQL, orderNumber)
+
+	var order model.Order
+
+	err := row.Scan(&order.Number, &order.Login, &order.Status, &order.Accrual, &order.UploadedAt)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, model.ErrDBNotFound
+		}
+
+		return nil, err
+	}
+
+	return &order, nil
+}
+
+func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, login string, accrualStatus string, accrual float64) error {
+	tx, err := psDb.db.Begin()
+
+	if err != nil {
+		return err
+	}
+
+	defer tx.Rollback()
+
+	orderStatus := accrualStatus
+
+	if accrualStatus == model.AccrualStatusRegistered {
+		orderStatus = model.OrderStatusProcessing
+	}
+
+	_, err = tx.ExecContext(ctx, updateOrderSQL, orderNumber, orderStatus, accrual)
+
+	if err != nil {
+		return err
+	}
+
+	if accrualStatus == model.AccrualStatusProcessed && accrual > 0 {
+		_, err = tx.ExecContext(ctx, addPointsSQL, login, accrual)
+
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

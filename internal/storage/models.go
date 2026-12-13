@@ -9,13 +9,13 @@ import (
 type UsersDBProvider interface {
 	Create(ctx context.Context, login string, passwordHash string) (*model.User, error)
 	GetByLogin(ctx context.Context, login string) (*model.User, error)
-	AddPoints(ctx context.Context, login string, points float64) error
 }
 
 type OrdersDBProvider interface {
 	Create(ctx context.Context, login string, orderNumber string) (*model.Order, error)
 	GetUserOrders(ctx context.Context, login string) (*[]model.Order, error)
-	UpdateOrder(ctx context.Context, orderNumber string, status string, accrual float64) error
+	GetOrder(ctx context.Context, orderNumber string) (*model.Order, error)
+	UpdateOrder(ctx context.Context, orderNumber string, login string, status string, accrual float64) error
 }
 
 type WithdrawalsDBProvider interface {

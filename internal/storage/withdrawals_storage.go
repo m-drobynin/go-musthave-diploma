@@ -10,9 +10,9 @@ import (
 
 const withdrawalFields = `order_number, login, sum, processed_at`
 const insertWithdrawalSQL = `INSERT INTO withdrawals (` + withdrawalFields + `) VALUES ($1, $2, $3, $4)`
-const getUserWithdrawalsSQL = `SELECT ` + withdrawalFields + ` FROM withdrawals WHERE login=$1`
+const getUserWithdrawalsSQL = `SELECT ` + withdrawalFields + ` FROM withdrawals WHERE login=$1 ORDER BY processed_at DESC`
 const getUserWithdrawalSumSQL = `SELECT SUM(sum) FROM withdrawals WHERE login=$1`
-const subtractUserPointsSQL = `UPDATE users SET current_points=current_points-$2 WHERE login=$1`
+const subtractUserPointsSQL = `UPDATE users SET current_points=current_points-$2 WHERE login=$1 AND current_points>=$2`
 
 type WithdrawalsDB struct {
 	db *sql.DB
@@ -41,19 +41,23 @@ func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber
 		return err
 	}
 
-	_, err = tx.ExecContext(ctx, subtractUserPointsSQL, login, sum)
+	res, err := tx.ExecContext(ctx, subtractUserPointsSQL, login, sum)
 
 	if err != nil {
 		return err
 	}
 
-	err = tx.Commit()
+	rowsNumber, err := res.RowsAffected()
 
 	if err != nil {
 		return err
 	}
 
-	return nil
+	if rowsNumber == 0 {
+		return model.ErrNotUpdated
+	}
+
+	return tx.Commit()
 }
 
 func (psDb *WithdrawalsDB) GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error) {

@@ -13,7 +13,6 @@ import (
 const userFields = `login, password_hash, current_points`
 const insertUserSQL = `INSERT INTO users (` + userFields + `) VALUES ($1, $2, $3)`
 const findUserSQL = `SELECT ` + userFields + ` FROM users WHERE login=$1`
-const addPointsSQL = `UPDATE users SET current_points=current_points+$2 WHERE login=$1`
 
 type UsersDB struct {
 	db *sql.DB
@@ -65,9 +64,4 @@ func (psDb *UsersDB) GetByLogin(ctx context.Context, login string) (*model.User,
 	}
 
 	return &user, nil
-}
-
-func (psDb *UsersDB) AddPoints(ctx context.Context, login string, points float64) error {
-	_, err := psDb.db.ExecContext(ctx, addPointsSQL, login, points)
-	return err
 }
