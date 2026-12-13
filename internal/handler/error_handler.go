@@ -35,12 +35,12 @@ func handleError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if errors.Is(err, ErrInternal) {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(http.StatusText(http.StatusInternalServerError)))
+	if errors.Is(err, ErrBadRequest) || errors.Is(err, model.ErrIncorrectLogin) {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(http.StatusText(http.StatusBadRequest)))
 		return
 	}
 
-	w.WriteHeader(http.StatusBadRequest)
-	w.Write([]byte(http.StatusText(http.StatusBadRequest)))
+	w.WriteHeader(http.StatusInternalServerError)
+	w.Write([]byte(http.StatusText(http.StatusInternalServerError)))
 }

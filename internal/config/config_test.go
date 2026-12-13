@@ -11,7 +11,7 @@ import (
 
 func TestGetAppConfig(t *testing.T) {
 	expectedConfig := AppConfig{
-		AccuralSystemAddress: "http://accural.com:54321",
+		AccrualSystemAddress: "http://accrual.com:54321",
 		RunAddress:           "http://localhost:1234",
 		DatabaseURI:          "database_connection_string",
 		JWTSecret:            "jwt_secret_token",
@@ -27,7 +27,7 @@ func TestGetAppConfig(t *testing.T) {
 			envArgs: map[string]string{
 				"RUN_ADDRESS":            "http://localhost:1234",
 				"DATABASE_URI":           "database_connection_string",
-				"ACCRUAL_SYSTEM_ADDRESS": "http://accural.com:54321",
+				"ACCRUAL_SYSTEM_ADDRESS": "http://accrual.com:54321",
 				"JWT_SECRET":             "jwt_secret_token",
 			},
 			cmdArgs: map[string]string{},
@@ -38,7 +38,7 @@ func TestGetAppConfig(t *testing.T) {
 			cmdArgs: map[string]string{
 				"-a":     "http://localhost:1234",
 				"-d":     "database_connection_string",
-				"-r":     "http://accural.com:54321",
+				"-r":     "http://accrual.com:54321",
 				"-token": "jwt_secret_token",
 			},
 		},
@@ -47,13 +47,13 @@ func TestGetAppConfig(t *testing.T) {
 			envArgs: map[string]string{
 				"RUN_ADDRESS":            "http://localhost:1234",
 				"DATABASE_URI":           "database_connection_string",
-				"ACCRUAL_SYSTEM_ADDRESS": "http://accural.com:54321",
+				"ACCRUAL_SYSTEM_ADDRESS": "http://accrual.com:54321",
 				"JWT_SECRET":             "jwt_secret_token",
 			},
 			cmdArgs: map[string]string{
 				"-a":     "http://localhost:4321",
 				"-d":     "cmd_database_connection_string",
-				"-r":     "http://accural.com:1234",
+				"-r":     "http://accrual.com:1234",
 				"-token": "cmd_jwt_secret_token",
 			},
 		},
@@ -92,7 +92,7 @@ func TestGetAppConfig(t *testing.T) {
 
 			assert.Equal(t, expectedConfig.RunAddress, res.RunAddress)
 			assert.Equal(t, expectedConfig.DatabaseURI, res.DatabaseURI)
-			assert.Equal(t, expectedConfig.AccuralSystemAddress, res.AccuralSystemAddress)
+			assert.Equal(t, expectedConfig.AccrualSystemAddress, res.AccrualSystemAddress)
 			assert.Equal(t, expectedConfig.JWTSecret, res.JWTSecret)
 		})
 	}

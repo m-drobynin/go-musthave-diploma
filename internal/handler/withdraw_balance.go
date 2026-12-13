@@ -64,7 +64,7 @@ func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) 
 		var request WithdrawRequest
 
 		if err = json.Unmarshal(body, &request); err != nil {
-			handleError(w, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrInternal))
+			handleError(w, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrBadRequest))
 			return
 		}
 
@@ -80,6 +80,7 @@ func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) 
 			if errors.Is(err, model.ErrInsufficientBalance) {
 				w.WriteHeader(http.StatusPaymentRequired)
 				w.Write([]byte(http.StatusText(http.StatusPaymentRequired)))
+				return
 			}
 
 			handleError(w, err)

@@ -11,10 +11,10 @@ import (
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 )
 
-const orderFields = `number, login, status, accural, uploaded_at`
+const orderFields = `number, login, status, accrual, uploaded_at`
 const insertOrderSQL = `INSERT INTO orders (` + orderFields + `) VALUES ($1, $2, $3, $4, $5)`
 const getUserOrdersSQL = `SELECT ` + orderFields + ` FROM orders WHERE login=$1`
-const updateOrderSQL = `UPDATE orders SET status=$2, accural=$3 WHERE number=$1`
+const updateOrderSQL = `UPDATE orders SET status=$2, accrual=$3 WHERE number=$1`
 
 type OrdersDB struct {
 	db *sql.DB
@@ -33,11 +33,11 @@ func (psDb *OrdersDB) Create(ctx context.Context, login string, orderNumber stri
 		Number:     orderNumber,
 		Login:      login,
 		Status:     model.OrderStatusNew,
-		Accural:    0,
+		Accrual:    0,
 		UploadedAt: time.Now(),
 	}
 
-	_, err := psDb.db.ExecContext(ctx, insertOrderSQL, orderNumber, login, order.Status, order.Accural, order.UploadedAt.UTC())
+	_, err := psDb.db.ExecContext(ctx, insertOrderSQL, orderNumber, login, order.Status, order.Accrual, order.UploadedAt.UTC())
 
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -65,7 +65,7 @@ func (psDb *OrdersDB) GetUserOrders(ctx context.Context, login string) (*[]model
 
 	for rows.Next() {
 		var orderRow model.Order
-		err = rows.Scan(&orderRow.Number, &orderRow.Login, &orderRow.Status, &orderRow.Accural, &orderRow.UploadedAt)
+		err = rows.Scan(&orderRow.Number, &orderRow.Login, &orderRow.Status, &orderRow.Accrual, &orderRow.UploadedAt)
 
 		if err != nil {
 			return nil, err
@@ -83,7 +83,7 @@ func (psDb *OrdersDB) GetUserOrders(ctx context.Context, login string) (*[]model
 	return &result, nil
 }
 
-func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, status string, accural float64) error {
-	_, err := psDb.db.ExecContext(ctx, updateOrderSQL, orderNumber, status, accural)
+func (psDb *OrdersDB) UpdateOrder(ctx context.Context, orderNumber string, status string, accrual float64) error {
+	_, err := psDb.db.ExecContext(ctx, updateOrderSQL, orderNumber, status, accrual)
 	return err
 }

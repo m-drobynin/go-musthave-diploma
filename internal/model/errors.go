@@ -9,6 +9,7 @@ var ErrInvalidJWT = errors.New("invalid jwt")
 var ErrUnexpectedSigning = errors.New("unexpected signing")
 var ErrUnauthorized = errors.New("unauthorized")
 
+var ErrIncorrectLogin = errors.New("login or password empty or incorrect")
 var ErrInvalidLogin = errors.New("invalid login or password")
 var ErrLoginAlreadyTaken = errors.New("login is taken already")
 

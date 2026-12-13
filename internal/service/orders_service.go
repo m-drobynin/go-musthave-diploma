@@ -26,22 +26,22 @@ type OrdersServiceImpl struct {
 	mu               sync.Mutex
 	ordersDB         storage.OrdersDBProvider
 	usersDB          storage.UsersDBProvider
-	accuralAddress   string
+	accrualAddress   string
 	currentOrders    []OrderJob
 	processingOrders chan []OrderJob
 }
 
-type AccuralResponse struct {
+type AccrualResponse struct {
 	OrderNumber string  `json:"order"`
 	Status      string  `json:"status"`
-	Accural     float64 `json:"accural"`
+	Accrual     float64 `json:"accrual"`
 }
 
-func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, usersDB storage.UsersDBProvider, accuralAddress string) *OrdersServiceImpl {
+func NewOrdersServiceImpl(ordersDB storage.OrdersDBProvider, usersDB storage.UsersDBProvider, accrualAddress string) *OrdersServiceImpl {
 	service := &OrdersServiceImpl{
 		ordersDB:         ordersDB,
 		usersDB:          usersDB,
-		accuralAddress:   accuralAddress,
+		accrualAddress:   accrualAddress,
 		currentOrders:    []OrderJob{},
 		processingOrders: make(chan []OrderJob, 100),
 	}
@@ -120,8 +120,8 @@ func (service *OrdersServiceImpl) addCurrentOrder(login string, number string) {
 	service.mu.Unlock()
 }
 
-func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) (*AccuralResponse, error) {
-	resp, err := http.Get(service.accuralAddress + `/api/orders/` + order.OrderNumber)
+func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJob) (*AccrualResponse, error) {
+	resp, err := http.Get(service.accrualAddress + `/api/orders/` + order.OrderNumber)
 
 	if err != nil {
 		return nil, err
@@ -133,20 +133,20 @@ func (service *OrdersServiceImpl) processOrder(ctx context.Context, order OrderJ
 		return nil, err
 	}
 
-	var response AccuralResponse
+	var response AccrualResponse
 
 	if err = json.Unmarshal(body, &response); err != nil {
 		return nil, err
 	}
 
-	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accural)
+	err = service.ordersDB.UpdateOrder(ctx, order.OrderNumber, response.Status, response.Accrual)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if response.Status == model.OrderStatusProcessed && response.Accural != 0 {
-		err = service.usersDB.AddPoints(ctx, order.Login, response.Accural)
+	if response.Status == model.OrderStatusProcessed && response.Accrual != 0 {
+		err = service.usersDB.AddPoints(ctx, order.Login, response.Accrual)
 
 		if err != nil {
 			return nil, err

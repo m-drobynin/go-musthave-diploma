@@ -20,6 +20,7 @@ func TestCheckLuhn(t *testing.T) {
 		"5425233430109904",
 		"378282246310006",
 		"6011111111111118",
+		"",
 	}
 
 	for _, n := range correct {

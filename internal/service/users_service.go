@@ -35,7 +35,7 @@ func NewUsersServiceImpl(db storage.UsersDBProvider, jwtSecret string) *UsersSer
 
 func (service *UsersServiceImpl) Register(ctx context.Context, login string, password string) (*model.LoginResult, error) {
 	if login == "" || password == "" {
-		return nil, model.ErrInvalidLogin
+		return nil, model.ErrIncorrectLogin
 	}
 
 	hash, err := hashPassword(password)
@@ -66,7 +66,7 @@ func (service *UsersServiceImpl) Register(ctx context.Context, login string, pas
 
 func (service *UsersServiceImpl) Login(ctx context.Context, login string, password string) (*model.LoginResult, error) {
 	if login == "" || password == "" {
-		return nil, model.ErrInvalidLogin
+		return nil, model.ErrIncorrectLogin
 	}
 
 	user, err := service.db.GetByLogin(ctx, login)

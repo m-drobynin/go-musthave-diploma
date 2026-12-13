@@ -3,10 +3,16 @@ package utils
 import "strconv"
 
 func CheckLuhn(orderNumber string) bool {
-	sum := 0
-	parity := len(orderNumber) % 2
+	orderLen := len(orderNumber)
 
-	for i := 0; i < len(orderNumber); i++ {
+	if orderLen == 0 {
+		return false
+	}
+
+	sum := 0
+	parity := orderLen % 2
+
+	for i := 0; i < orderLen; i++ {
 		digit, err := strconv.Atoi(string(orderNumber[i]))
 
 		if err != nil {

@@ -11,7 +11,7 @@ import (
 )
 
 const userFields = `login, password_hash, current_points`
-const insertUserSQL = `INSERT INTO users (` + userFields + `) VALUES ($1, $2, $3, $4)`
+const insertUserSQL = `INSERT INTO users (` + userFields + `) VALUES ($1, $2, $3)`
 const findUserSQL = `SELECT ` + userFields + ` FROM users WHERE login=$1`
 const addPointsSQL = `UPDATE users SET current_points=current_points+$2 WHERE login=$1`
 
@@ -34,7 +34,7 @@ func (psDb *UsersDB) Create(ctx context.Context, login string, passwordHash stri
 		CurrentPoints: 0,
 	}
 
-	_, err := psDb.db.ExecContext(ctx, insertUserSQL, user.Login, user.PasswordHash, 0, 0)
+	_, err := psDb.db.ExecContext(ctx, insertUserSQL, user.Login, user.PasswordHash, 0)
 
 	if err != nil {
 		var pgErr *pgconn.PgError

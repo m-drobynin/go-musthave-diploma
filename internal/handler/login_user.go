@@ -47,7 +47,7 @@ func parseLoginReqestInfo(w http.ResponseWriter, r *http.Request) (*LoginRequest
 	var request LoginRequest
 
 	if err = json.Unmarshal(body, &request); err != nil {
-		return nil, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrInternal)
+		return nil, fmt.Errorf("error while unmarshalling: %v: %w", err, ErrBadRequest)
 	}
 
 	return &request, nil

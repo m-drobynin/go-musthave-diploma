@@ -38,7 +38,7 @@ type Order struct {
 	Number     string    `json:"number"`
 	Login      string    `json:"login"`
 	Status     string    `json:"status"`
-	Accural    float64   `json:"accural"`
+	Accrual    float64   `json:"accrual"`
 	UploadedAt time.Time `json:"uploaded_at"`
 }
 

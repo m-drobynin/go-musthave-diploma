@@ -22,7 +22,7 @@ const processedOrderNumber = "order_number_processed"
 const userLogin = "user_login"
 
 func TestOrdersService(t *testing.T) {
-	accuralMockResponses := map[string]AccuralResponse{
+	accrualMockResponses := map[string]AccrualResponse{
 		newOrderNumber: {
 			OrderNumber: newOrderNumber,
 			Status:      model.OrderStatusNew,
@@ -38,30 +38,30 @@ func TestOrdersService(t *testing.T) {
 		processedOrderNumber: {
 			OrderNumber: processedOrderNumber,
 			Status:      model.OrderStatusProcessed,
-			Accural:     100,
+			Accrual:     100,
 		},
 	}
 
-	// accural mock server
-	accuralRouter := chi.NewRouter()
-	accuralHandler := func(w http.ResponseWriter, r *http.Request) {
+	// accrual mock server
+	accrualRouter := chi.NewRouter()
+	accrualHandler := func(w http.ResponseWriter, r *http.Request) {
 		var orderNumber = chi.URLParam(r, "orderNumber")
-		order := accuralMockResponses[orderNumber]
+		order := accrualMockResponses[orderNumber]
 		res, _ := json.Marshal(order)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(res)
 	}
-	accuralRouter.Get("/api/orders/{orderNumber}", accuralHandler)
-	accuralServer := httptest.NewServer(accuralRouter)
-	defer accuralServer.Close()
+	accrualRouter.Get("/api/orders/{orderNumber}", accrualHandler)
+	accrualServer := httptest.NewServer(accrualRouter)
+	defer accrualServer.Close()
 
 	// service init
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 	ordersDB := mocks.NewMockOrdersDBProvider(ctrl)
 	usersDB := mocks.NewMockUsersDBProvider(ctrl)
-	ordersService := NewOrdersServiceImpl(ordersDB, usersDB, accuralServer.URL)
+	ordersService := NewOrdersServiceImpl(ordersDB, usersDB, accrualServer.URL)
 
 	ctx, cancelCtx := context.WithCancel(t.Context())
 
@@ -93,10 +93,10 @@ func TestOrdersService(t *testing.T) {
 
 	select {
 	case <-onUpdate:
-		accuralMockResponses[newOrderNumber] = AccuralResponse{
+		accrualMockResponses[newOrderNumber] = AccrualResponse{
 			OrderNumber: newOrderNumber,
 			Status:      model.OrderStatusProcessed,
-			Accural:     100,
+			Accrual:     100,
 		}
 
 		// fisrt unprocessed order must be rescheduled
@@ -125,10 +125,10 @@ func TestOrdersService(t *testing.T) {
 
 	select {
 	case <-onUpdate:
-		accuralMockResponses[processingOrderNumber] = AccuralResponse{
+		accrualMockResponses[processingOrderNumber] = AccrualResponse{
 			OrderNumber: processingOrderNumber,
 			Status:      model.OrderStatusProcessed,
-			Accural:     100,
+			Accrual:     100,
 		}
 
 		// second unprocessed order must be rescheduled

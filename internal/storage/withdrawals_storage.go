@@ -90,12 +90,18 @@ func (psDb *WithdrawalsDB) GetUserWithdrawals(ctx context.Context, login string)
 func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login string) (float64, error) {
 	row := psDb.db.QueryRowContext(ctx, getUserWithdrawalSumSQL, login)
 
-	var sum float64
+	var sum sql.NullFloat64
 	err := row.Scan(&sum)
+
+	if err != nil || !sum.Valid {
+		return 0, err
+	}
+
+	res, err := sum.Value()
 
 	if err != nil {
 		return 0, err
 	}
 
-	return sum, nil
+	return res.(float64), nil
 }
