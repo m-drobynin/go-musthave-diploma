@@ -58,7 +58,9 @@ func run() error {
 	ordersService := service.NewOrdersServiceImpl(ordersDB, config.AccrualSystemAddress)
 	withdrawalsService := service.NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
 
-	go ordersService.RunProcessOrdersWorker(context.Background())
+	worker := service.NewOrdersWorker(ordersService.ProcessPendingOrders)
+
+	go worker.Run(context.Background())
 
 	r := chi.NewRouter()
 

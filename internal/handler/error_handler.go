@@ -29,7 +29,7 @@ func handleError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if errors.Is(err, model.ErrLoginAlreadyTaken) {
+	if errors.Is(err, model.ErrLoginAlreadyTaken) || errors.Is(err, model.ErrWithdrawalConflict) {
 		w.WriteHeader(http.StatusConflict)
 		w.Write([]byte(http.StatusText(http.StatusConflict)))
 		return

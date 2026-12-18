@@ -24,4 +24,5 @@ type WithdrawalsDBProvider interface {
 	Create(ctx context.Context, login string, orderNumber string, sum decimal.Decimal) error
 	GetUserWithdrawals(ctx context.Context, login string) (*[]model.Withdrawal, error)
 	GetUserWithdrawalSum(ctx context.Context, login string) (decimal.Decimal, error)
+	GetByOrderNumber(ctx context.Context, orderNumber string) (*model.Withdrawal, error)
 }

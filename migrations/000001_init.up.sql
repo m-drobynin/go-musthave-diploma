@@ -1,20 +1,20 @@
 CREATE TABLE users (
-    login VARCHAR(255) PRIMARY KEY,
-    password_hash VARCHAR(255) NOT NULL,
+    login TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
     current_points NUMERIC NOT NULL
 );
 
 CREATE TABLE orders (
-    number VARCHAR(255) PRIMARY KEY,
-    login VARCHAR(255) REFERENCES users(login),
-    status VARCHAR(255) NOT NULL,
+    number TEXT PRIMARY KEY,
+    login TEXT REFERENCES users(login),
+    status TEXT NOT NULL,
     accrual NUMERIC NOT NULL,
     uploaded_at TIMESTAMPTZ NOT NULL
 );
 
 CREATE TABLE withdrawals (
-    order_number VARCHAR(255) PRIMARY KEY,
-    login VARCHAR(255) REFERENCES users(login),
+    order_number TEXT PRIMARY KEY,
+    login TEXT REFERENCES users(login),
     sum NUMERIC NOT NULL,
     processed_at TIMESTAMPTZ NOT NULL
 );

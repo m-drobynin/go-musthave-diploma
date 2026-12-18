@@ -3,14 +3,18 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/shopspring/decimal"
 )
 
 const withdrawalFields = `order_number, login, sum, processed_at`
 const insertWithdrawalSQL = `INSERT INTO withdrawals (` + withdrawalFields + `) VALUES ($1, $2, $3, $4)`
+const getWithdrawalByOrderSQL = `SELECT ` + withdrawalFields + ` FROM withdrawals WHERE order_number = $1`
 const getUserWithdrawalsSQL = `SELECT ` + withdrawalFields + ` FROM withdrawals WHERE login=$1 ORDER BY processed_at DESC`
 const getUserWithdrawalSumSQL = `SELECT SUM(sum) FROM withdrawals WHERE login=$1`
 const subtractUserPointsSQL = `UPDATE users SET current_points=current_points-$2 WHERE login=$1 AND current_points>=$2`
@@ -39,6 +43,12 @@ func (psDb *WithdrawalsDB) Create(ctx context.Context, login string, orderNumber
 	_, err = tx.ExecContext(ctx, insertWithdrawalSQL, orderNumber, login, sum, time.Now().UTC())
 
 	if err != nil {
+		var pgErr *pgconn.PgError
+
+		if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation {
+			return model.ErrWithdrawalAlreadyExists
+		}
+
 		return err
 	}
 
@@ -109,4 +119,22 @@ func (psDb *WithdrawalsDB) GetUserWithdrawalSum(ctx context.Context, login strin
 	}
 
 	return sum.Decimal, nil
+}
+
+func (psDb *WithdrawalsDB) GetByOrderNumber(ctx context.Context, orderNumber string) (*model.Withdrawal, error) {
+	row := psDb.db.QueryRowContext(ctx, getWithdrawalByOrderSQL, orderNumber)
+
+	var withdrawal model.Withdrawal
+
+	err := row.Scan(&withdrawal.OrderNumber, &withdrawal.Login, &withdrawal.Sum, &withdrawal.ProcessedAt)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, model.ErrDBNotFound
+		}
+
+		return nil, err
+	}
+
+	return &withdrawal, nil
 }

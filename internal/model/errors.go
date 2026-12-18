@@ -22,3 +22,6 @@ var ErrIncorrectSum = errors.New("incorrect sum")
 
 var ErrTooManyRequests = errors.New("too many requests")
 var ErrUnexpectedError = errors.New("unexpected error")
+
+var ErrWithdrawalAlreadyExists = errors.New("withdrawal already exists")
+var ErrWithdrawalConflict = errors.New("withdrawal conflict")

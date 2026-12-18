@@ -200,6 +200,21 @@ func (mr *MockWithdrawalsDBProviderMockRecorder) Create(arg0, arg1, arg2, arg3 i
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockWithdrawalsDBProvider)(nil).Create), arg0, arg1, arg2, arg3)
 }
 
+// GetByOrderNumber mocks base method.
+func (m *MockWithdrawalsDBProvider) GetByOrderNumber(arg0 context.Context, arg1 string) (*model.Withdrawal, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetByOrderNumber", arg0, arg1)
+	ret0, _ := ret[0].(*model.Withdrawal)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetByOrderNumber indicates an expected call of GetByOrderNumber.
+func (mr *MockWithdrawalsDBProviderMockRecorder) GetByOrderNumber(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByOrderNumber", reflect.TypeOf((*MockWithdrawalsDBProvider)(nil).GetByOrderNumber), arg0, arg1)
+}
+
 // GetUserWithdrawalSum mocks base method.
 func (m *MockWithdrawalsDBProvider) GetUserWithdrawalSum(arg0 context.Context, arg1 string) (decimal.Decimal, error) {
 	m.ctrl.T.Helper()

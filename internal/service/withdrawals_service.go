@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/m-drobynin/go-musthave-diploma/internal/model"
 	"github.com/m-drobynin/go-musthave-diploma/internal/storage"
@@ -58,15 +59,25 @@ func (service *WithdrawalsServiceImpl) Withdraw(ctx context.Context, login strin
 		return model.ErrIncorrectSum
 	}
 
-	user, err := service.usersDB.GetByLogin(ctx, login)
+	err := service.withdrawalsDB.Create(ctx, login, orderNumber, sum)
 
 	if err != nil {
+		if errors.Is(err, model.ErrWithdrawalAlreadyExists) {
+			withdrawal, err := service.withdrawalsDB.GetByOrderNumber(ctx, orderNumber)
+
+			if err != nil {
+				return err
+			}
+
+			if withdrawal.Login == login && sum.Equal(withdrawal.Sum) {
+				return nil
+			}
+
+			return model.ErrWithdrawalConflict
+		}
+
 		return err
 	}
 
-	if sum.GreaterThan(user.CurrentPoints) {
-		return model.ErrInsufficientBalance
-	}
-
-	return service.withdrawalsDB.Create(ctx, login, orderNumber, sum)
+	return nil
 }

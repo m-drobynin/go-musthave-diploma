@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -37,6 +38,12 @@ func parseLoginReqestInfo(w http.ResponseWriter, r *http.Request) (*LoginRequest
 	body, err := io.ReadAll(bodyReader)
 
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+
+		if errors.As(err, &maxBytesErr) {
+			return nil, fmt.Errorf("body is too long: %v: %w", err, ErrBadRequest)
+		}
+
 		return nil, fmt.Errorf("error while reading body: %v: %w", err, ErrInternal)
 	}
 

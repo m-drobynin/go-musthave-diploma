@@ -71,31 +71,6 @@ func (service *OrdersServiceImpl) GetUserOrders(ctx context.Context, login strin
 	return service.ordersDB.GetUserOrders(ctx, login)
 }
 
-func (service *OrdersServiceImpl) RunProcessOrdersWorker(ctx context.Context) {
-	timer := time.NewTimer(time.Second)
-	defer timer.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-timer.C:
-			nextInterval := time.Second
-			err := service.ProcessPendingOrders(ctx)
-
-			if err != nil {
-				log.Printf("error while processing orders batch: %v", err)
-
-				if errors.Is(err, model.ErrTooManyRequests) {
-					nextInterval = time.Minute
-				}
-			}
-
-			timer.Reset(nextInterval)
-		}
-	}
-}
-
 func (service *OrdersServiceImpl) ProcessPendingOrders(ctx context.Context) error {
 	unprocessedOrders, err := service.ordersDB.GetUnprocessedOrders(ctx)
 

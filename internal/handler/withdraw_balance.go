@@ -52,6 +52,13 @@ func BuildWithdrawBalanceHandler(withdrawalsService service.WithdrawalsService) 
 		body, err := io.ReadAll(bodyReader)
 
 		if err != nil {
+			var maxBytesErr *http.MaxBytesError
+
+			if errors.As(err, &maxBytesErr) {
+				handleError(w, fmt.Errorf("body is too long: %v: %w", err, ErrBadRequest))
+				return
+			}
+
 			handleError(w, fmt.Errorf("error while reading body: %v: %w", err, ErrInternal))
 			return
 		}

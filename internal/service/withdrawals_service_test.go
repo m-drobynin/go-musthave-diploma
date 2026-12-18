@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const orderNumber = "order_number"
+
 func TestWithdrawalsServiceGetUserWithdrawals(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -67,7 +69,7 @@ func TestWithdrawalsServiceGetUserBalanceSuccess(t *testing.T) {
 	require.Equal(t, res.WithdrawnPoints, decimal.NewFromInt(200))
 }
 
-func TestWithdrawalsServiceWithdrawNoUser(t *testing.T) {
+func TestWithdrawalsServiceWithdrawConflict(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 	usersDB := mocks.NewMockUsersDBProvider(ctrl)
@@ -75,27 +77,32 @@ func TestWithdrawalsServiceWithdrawNoUser(t *testing.T) {
 
 	service := NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
 
-	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(nil, model.ErrDBNotFound)
-
-	err := service.Withdraw(t.Context(), userLogin, "order_number", decimal.NewFromInt(100))
-	require.Error(t, err)
-}
-
-func TestWithdrawalsServiceWithdrawInsufficientBalance(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-	usersDB := mocks.NewMockUsersDBProvider(ctrl)
-	withdrawalsDB := mocks.NewMockWithdrawalsDBProvider(ctrl)
-
-	service := NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
-
-	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(&model.User{
-		Login:         userLogin,
-		CurrentPoints: decimal.NewFromInt(100),
+	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, decimal.NewFromInt(100)).Return(model.ErrWithdrawalAlreadyExists)
+	withdrawalsDB.EXPECT().GetByOrderNumber(gomock.Any(), orderNumber).Return(&model.Withdrawal{
+		Sum:   decimal.NewFromInt(200),
+		Login: "another_user",
 	}, nil)
 
-	err := service.Withdraw(t.Context(), userLogin, "order_number", decimal.NewFromInt(100500))
-	require.Equal(t, model.ErrInsufficientBalance, err)
+	err := service.Withdraw(t.Context(), userLogin, orderNumber, decimal.NewFromInt(100))
+	require.Equal(t, model.ErrWithdrawalConflict, err)
+}
+
+func TestWithdrawalsServiceWithdrawAlreadyExists(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	usersDB := mocks.NewMockUsersDBProvider(ctrl)
+	withdrawalsDB := mocks.NewMockWithdrawalsDBProvider(ctrl)
+
+	service := NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
+
+	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, decimal.NewFromInt(100)).Return(model.ErrWithdrawalAlreadyExists)
+	withdrawalsDB.EXPECT().GetByOrderNumber(gomock.Any(), orderNumber).Return(&model.Withdrawal{
+		Sum:   decimal.NewFromInt(100),
+		Login: userLogin,
+	}, nil)
+
+	err := service.Withdraw(t.Context(), userLogin, orderNumber, decimal.NewFromInt(100))
+	require.NoError(t, err)
 }
 
 func TestWithdrawalsServiceWithdrawSuccess(t *testing.T) {
@@ -105,13 +112,8 @@ func TestWithdrawalsServiceWithdrawSuccess(t *testing.T) {
 	withdrawalsDB := mocks.NewMockWithdrawalsDBProvider(ctrl)
 
 	service := NewWithdrawalsServiceImpl(withdrawalsDB, usersDB)
-	orderNumber := "order_number"
 
-	usersDB.EXPECT().GetByLogin(gomock.Any(), userLogin).Return(&model.User{
-		Login:         userLogin,
-		CurrentPoints: decimal.NewFromInt(100500),
-	}, nil)
-	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, decimal.NewFromInt(100))
+	withdrawalsDB.EXPECT().Create(gomock.Any(), userLogin, orderNumber, decimal.NewFromInt(100)).Return(nil)
 
 	err := service.Withdraw(t.Context(), userLogin, orderNumber, decimal.NewFromInt(100))
 	require.NoError(t, err)
